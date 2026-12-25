@@ -55,7 +55,7 @@ jobs:
           if [ -z "$ref" ]; then echo "SUPABASE_URL should look like https://abcdefgh.supabase.co"; exit 1; fi
           npx supabase link --project-ref "$ref"
           npx supabase db push --remote --yes
-          npx supabase functions deploy reset-password --project-ref "$ref" --use-api
+          npx supabase functions deploy reset-password --remote="$ref" --use-api --yes
 
   site:
     needs: database

@@ -25,6 +25,15 @@ In Supabase, go to **Authentication → Sign In / Providers**.
 
 1. In the repository, go to **Settings → Pages** and set Source to **GitHub Actions**, not "Deploy from a branch".
 2. In Supabase, go to **Account → Access Tokens** and create one named `GitHub deploy`.
+   Limit it to the `operations` project, with only these permissions:
+
+   | Permission | Access |
+   |---|---|
+   | Project settings | Read only |
+   | API keys | Read only |
+   | API key secrets | Read only |
+   | Edge Functions | Read and write |
+
 3. In the repository, go to **Settings → Secrets and variables → Actions**.
 
    On the **Secrets** tab, add:
