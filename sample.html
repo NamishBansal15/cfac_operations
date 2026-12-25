@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clicks for a Cause operations sample</title>
+<meta name="claude:search" content="Clickable sample of an operations app for Clicks for a Cause. Shows inventory by category and location, what each volunteer has, production batches and a history of moves. Green and white tracker with made-up data.">
+<style>
+:root{color-scheme:light;--bg:#f2f6f5;--card:#fff;--ink:#14302c;--soft:#516662;--line:#d7e1df;--main:#0b665a;--tint:#ddefeb;--warn:#fff0c9;--warnink:#6b4700}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #e39a00;outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px;padding-top:14px;padding-bottom:10px}
+.top strong{font-size:18px;line-height:1.2;flex:1}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;min-height:46px;color:var(--soft);font-weight:600}
+nav button[aria-current=page]{color:var(--main);border-color:var(--main)}
+#main{padding-top:16px;padding-bottom:72px}
+@media(max-width:480px){nav button{padding:10px 7px;font-size:15px}nav{justify-content:space-between}}
+h1{font-size:26px;line-height:1.2;margin:0 0 4px}
+h2{font-size:18px;margin:28px 0 8px}
+p{margin:0}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+.btn{background:var(--main);color:#fff;border:1px solid var(--main);border-radius:8px;padding:9px 16px;min-height:44px;font-weight:600;white-space:nowrap}
+.btn.alt{background:#fff;color:var(--main)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.low{background:var(--warn);color:var(--warnink);border-radius:10px;padding:12px 14px;margin-top:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:22px;padding:8px 14px;min-height:44px}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.row{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.grow{flex:1;min-width:0}
+.num{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid #0003}
+.tag{background:var(--warn);color:var(--warnink);border-radius:5px;padding:1px 7px;font-size:13px;font-weight:600;white-space:nowrap}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:18px}
+.people .panel{display:flex;flex-direction:column}
+.ph{padding:14px 16px;border-bottom:1px solid var(--line)}
+.ph b{font-size:18px}
+.acts{display:flex;gap:8px;padding:12px 16px;margin-top:auto}
+.acts .btn{flex:1;padding:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px;margin-top:18px;align-items:start}
+form{display:grid;gap:14px}
+label{display:grid;gap:5px;font-weight:600;font-size:14px}
+select,input{width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid #8ba19c;border-radius:8px;background:#fff;font-size:16px;font-weight:400}
+.uses{background:var(--tint);border-radius:8px;padding:10px 12px}
+.err{color:#a3231a;font-weight:600}
+dialog{border:0;border-radius:14px;padding:22px;width:min(440px,calc(100vw - 32px));color:var(--ink)}
+dialog::backdrop{background:#0b2420a0}
+dialog h2{margin:0 0 14px;font-size:20px}
+.end{display:flex;gap:8px;justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:11px 18px;max-width:calc(100vw - 32px)}
+#toast:empty{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><g fill="#0b665a"><circle cx="17" cy="8" r="6.5"/><circle cx="25.6" cy="14.2" r="6.5"/><circle cx="22.3" cy="24.3" r="6.5"/><circle cx="11.7" cy="24.3" r="6.5"/><circle cx="8.4" cy="14.2" r="6.5"/></g><circle cx="17" cy="17" r="5" fill="#f5bd3d"/></svg>
+    <strong>Clicks for a Cause</strong>
+    <button class="btn" data-move>Move items</button>
+  </div>
+  <nav class="wrap" aria-label="Sections" id="nav"></nav>
+</header>
+<p class="wrap small soft" style="padding-top:14px">Sample with made-up names, counts and recipes. Changes reset when you reload.</p>
+<main class="wrap" id="main"></main>
+
+<dialog id="dlg" aria-labelledby="dlgh">
+  <h2 id="dlgh">Move items</h2>
+  <form id="moveForm">
+    <label>Item<select name="item"></select></label>
+    <label>From<select name="from"></select></label>
+    <label>To<select name="to"></select></label>
+    <label><span id="qtyLabel">How many</span><input name="qty" type="number" min="1" step="1" value="10" required></label>
+    <p class="small soft" id="avail"></p>
+    <p class="small err" id="moveErr" role="alert"></p>
+    <div class="end"><button type="button" class="btn alt" id="cancel">Cancel</button><button class="btn">Save move</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+// SAMPLE DATA: every name, count and recipe below is made up.
+const HOLDERS = ['Storage','Maya','Leo','Priya','Sam'];
+const ROLES = {Maya:'Assembly',Leo:'Assembly',Priya:'Printing',Sam:'Delivery'};
+const CATS = ['Flowers and buds','Filament','Switches'];
+const ITEMS = {
+  cyP:{cat:0,name:'Clicker flower, yellow',note:'Printed, needs switch',color:'#f5bd3d'},
+  cyF:{cat:0,name:'Clicker flower, yellow',note:'Finished',color:'#f5bd3d'},
+  cbP:{cat:0,name:'Clicker flower, blue',note:'Printed, needs switch',color:'#4a8fdc'},
+  cbF:{cat:0,name:'Clicker flower, blue',note:'Finished',color:'#4a8fdc'},
+  sp:{cat:0,name:'Spinner flower, pink',note:'Finished',color:'#ec7fa9'},
+  bud:{cat:0,name:'Bud, green',note:'Finished',color:'#58a867'},
+  fy:{cat:1,name:'PLA, yellow',color:'#f5bd3d',g:1,low:500},
+  fb:{cat:1,name:'PLA, blue',color:'#4a8fdc',g:1,low:500},
+  fp:{cat:1,name:'PLA, pink',color:'#ec7fa9',g:1,low:500},
+  fg:{cat:1,name:'PLA, green',color:'#58a867',g:1,low:500},
+  swB:{cat:2,name:'Blue switch',color:'#2f6fc0',low:100},
+  swR:{cat:2,name:'Red switch',color:'#cf4037',low:100}
+};
+const JOBS = [
+  {name:'Print yellow clicker flowers',uses:{fy:14},makes:'cyP'},
+  {name:'Print blue clicker flowers',uses:{fb:14},makes:'cbP'},
+  {name:'Print pink spinner flowers',uses:{fp:16},makes:'sp'},
+  {name:'Print green buds',uses:{fg:5},makes:'bud'},
+  {name:'Assemble yellow clickers',uses:{cyP:1,swB:1},makes:'cyF'},
+  {name:'Assemble blue clickers',uses:{cbP:1,swR:1},makes:'cbF'}
+];
+const OUT = ['Donated','Sold','Lost or broken'], IN = 'New delivery';
+
+// Counts are never stored. They are added up from this list of movements.
+const moves = [], log = [];
+const add = (item,qty,from,to) => moves.push({item,qty,from,to});
+const count = (item,who) => moves.reduce((n,m) => n + (m.item===item ? (m.to===who?m.qty:0) - (m.from===who?m.qty:0) : 0), 0);
+const total = item => HOLDERS.reduce((n,h) => n + count(item,h), 0);
+const amt = (item,n) => ITEMS[item].g ? n.toLocaleString('en-US')+' g' : n.toLocaleString('en-US');
+const full = item => ITEMS[item].name + (ITEMS[item].cat===0 ? ' ('+(ITEMS[item].note==='Finished'?'finished':'printed')+')' : '');
+function move(item,qty,from,to,day='Just now'){
+  add(item,qty,from,to);
+  log.unshift({day,text:`${amt(item,qty)} × ${full(item)}`.replace(' g ×',' g of'),sub:`${from} → ${to}`});
+}
+function make(j,qty,who,day='Just now'){
+  const job = JOBS[j];
+  for(const u in job.uses) add(u,job.uses[u]*qty,who,'Used');
+  add(job.makes,qty,'Made',who);
+  log.unshift({day,text:`${job.name}: ${qty}`,sub:`${who} used ${usesText(job,qty)}`});
+}
+const usesText = (job,qty) => Object.entries(job.uses).map(([u,n]) => ITEMS[u].g ? `${amt(u,n*qty)} of ${ITEMS[u].name}` : `${amt(u,n*qty)} × ${full(u)}`).join(' and ');
+
+[['fy',2000],['fb',1000],['fp',1000],['fg',1000],['swB',300],['swR',150]].forEach(([i,q]) => move(i,q,IN,'Storage','Dec 12'));
+make(0,60,'Storage','Dec 14'); make(1,40,'Storage','Dec 14'); make(2,35,'Storage','Dec 15'); make(3,80,'Storage','Dec 15');
+[['cyP',30,'Maya'],['swB',30,'Maya'],['cbP',20,'Leo'],['swR',20,'Leo'],['fy',500,'Priya'],['bud',25,'Sam'],['sp',10,'Sam']].forEach(([i,q,w]) => move(i,q,'Storage',w,'Dec 18'));
+make(4,18,'Maya','Dec 20'); move('cyF',12,'Maya','Storage','Dec 21'); move('cyF',10,'Storage','Donated','Dec 22');
+
+let tab = 'Inventory', cat = -1;
+const $ = s => document.querySelector(s);
+const opts = (list,sel) => list.map(([v,t]) => `<option value="${v}"${v===sel?' selected':''}>${t}</option>`).join('');
+const dot = i => `<span class="dot" style="background:${ITEMS[i].color}"></span>`;
+
+function inventory(){
+  const low = Object.keys(ITEMS).filter(i => ITEMS[i].low && total(i) < ITEMS[i].low);
+  return `<h1>Inventory</h1><p class="soft">Everything we have, and where it is.</p>
+  ${low.length ? `<p class="low"><b>Running low:</b> ${low.map(i => `${ITEMS[i].name} (${amt(i,total(i))} left)`).join(', ')}</p>` : ''}
+  <div class="chips">${['All',...CATS].map((c,i) => `<button class="chip" data-cat="${i-1}" aria-pressed="${cat===i-1}">${c}</button>`).join('')}</div>
+  ${CATS.map((c,ci) => cat>=0 && cat!==ci ? '' : `<h2>${c}</h2><div class="panel">${Object.keys(ITEMS).filter(i => ITEMS[i].cat===ci).map(i => {
+    const x = ITEMS[i], where = HOLDERS.filter(h => count(i,h)>0).map(h => `${h} ${amt(i,count(i,h))}`).join(' · ');
+    return `<div class="row">${dot(i)}<div class="grow"><b>${x.name}</b> ${x.low && total(i)<x.low ? '<span class="tag">Low</span>' : ''}${x.note ? `<div class="small">${x.note}</div>` : ''}<div class="small soft">${where || 'None right now'}</div></div><div class="num">${amt(i,total(i))}</div></div>`;
+  }).join('')}</div>`).join('')}`;
+}
+function people(){
+  return `<h1>People</h1><p class="soft">What each volunteer has right now.</p><div class="people">${HOLDERS.slice(1).map(h => {
+    const has = Object.keys(ITEMS).filter(i => count(i,h)>0);
+    return `<section class="panel"><div class="ph"><b>${h}</b><div class="small soft">${ROLES[h]}</div></div><div>${has.map(i => `<div class="row">${dot(i)}<div class="grow">${ITEMS[i].name}${ITEMS[i].note ? `<div class="small soft">${ITEMS[i].note}</div>` : ''}</div><div class="num">${amt(i,count(i,h))}</div></div>`).join('') || '<p class="row soft">Nothing checked out</p>'}</div>
+    <div class="acts"><button class="btn alt" data-move data-to="${h}">Give items</button>${has.length ? `<button class="btn alt" data-move data-from="${h}" data-item="${has[0]}">Return items</button>` : ''}</div></section>`;
+  }).join('')}</div>`;
+}
+const canMake = (job,who) => Math.min(...Object.entries(job.uses).map(([u,n]) => Math.floor(count(u,who)/n)));
+function production(){
+  return `<h1>Production</h1><p class="soft">Log what was made and the materials come out of inventory.</p><div class="two">
+  <form class="panel" id="makeForm" style="padding:18px"><label>Who made it<select name="who">${opts(HOLDERS.map(h => [h,h]),'Maya')}</select></label>
+  <label>What they did<select name="job">${opts(JOBS.map((j,i) => [String(i),j.name]),'4')}</select></label>
+  <label>How many<input name="qty" type="number" min="1" step="1" value="10" required></label>
+  <p class="uses small" id="uses"></p><p class="small err" id="makeErr" role="alert"></p><button class="btn">Log batch</button></form>
+  <section class="panel"><div class="ph"><b>Can make from storage</b></div>${JOBS.map(j => `<div class="row">${dot(j.makes)}<div class="grow">${j.name}</div><div class="num">${canMake(j,'Storage')}</div></div>`).join('')}</section></div>`;
+}
+const historyView = () => `<h1>History</h1><p class="soft">Every change, newest first.</p><div class="panel" style="margin-top:18px">${log.map(l => `<div class="row"><div class="grow"><b>${l.text}</b><div class="small soft">${l.sub}</div></div><div class="small soft" style="white-space:nowrap">${l.day}</div></div>`).join('')}</div>`;
+const VIEWS = {Inventory:inventory,People:people,Production:production,History:historyView};
+
+function render(){
+  $('#nav').innerHTML = Object.keys(VIEWS).map(t => `<button data-tab="${t}"${t===tab?' aria-current="page"':''}>${t}</button>`).join('');
+  $('#main').innerHTML = VIEWS[tab]();
+  if(tab==='Production') preview();
+}
+function preview(){
+  const f = $('#makeForm'), job = JOBS[f.job.value], q = +f.qty.value || 0;
+  $('#uses').textContent = `Uses ${usesText(job,q)}. ${f.who.value} has enough for ${canMake(job,f.who.value)}.`;
+  $('#makeErr').textContent = '';
+}
+let timer;
+function toast(t){ $('#toast').textContent = t; clearTimeout(timer); timer = setTimeout(() => $('#toast').textContent = '', 2600); }
+
+const mf = $('#moveForm');
+function openMove(d){
+  mf.item.innerHTML = opts(Object.keys(ITEMS).map(i => [i,full(i)]), d.item || 'swB');
+  mf.from.innerHTML = opts([...HOLDERS,IN].map(h => [h,h]), d.from || 'Storage');
+  mf.to.innerHTML = opts([...HOLDERS,...OUT].map(h => [h,h]), d.to || (d.from ? 'Storage' : 'Maya'));
+  mf.qty.value = 10; moveInfo(); $('#dlg').showModal();
+}
+function moveInfo(){
+  const i = mf.item.value, from = mf.from.value;
+  $('#qtyLabel').textContent = ITEMS[i].g ? 'How many grams' : 'How many';
+  $('#avail').textContent = from===IN ? 'Adds new stock.' : `${from} has ${amt(i,count(i,from))}.`;
+  $('#moveErr').textContent = '';
+}
+mf.addEventListener('input', moveInfo);
+mf.addEventListener('submit', e => {
+  e.preventDefault();
+  const i = mf.item.value, from = mf.from.value, to = mf.to.value, q = +mf.qty.value;
+  const err = from===to ? 'Pick two different places.' : from!==IN && q>count(i,from) ? `${from} only has ${amt(i,count(i,from))}.` : '';
+  if(err){ $('#moveErr').textContent = err; return; }
+  move(i,q,from,to); $('#dlg').close(); render(); toast('Move saved');
+});
+$('#cancel').onclick = () => $('#dlg').close();
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.tab){ tab = b.dataset.tab; render(); $(`[data-tab="${tab}"]`).focus(); }
+  else if(b.dataset.cat){ cat = +b.dataset.cat; render(); $(`[data-cat="${cat}"]`).focus(); }
+  else if('move' in b.dataset) openMove(b.dataset);
+});
+$('#main').addEventListener('input', e => { if(e.target.closest('#makeForm')) preview(); });
+$('#main').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, job = JOBS[f.job.value], q = +f.qty.value, who = f.who.value, max = canMake(job,who);
+  if(q>max){ $('#makeErr').textContent = `${who} only has materials for ${max}. Give them more first.`; return; }
+  make(+f.job.value,q,who); render(); toast('Batch logged and inventory updated');
+});
+render();
+</script>
+</body>
+</html>

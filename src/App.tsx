@@ -1,0 +1,61 @@
+import { Daisy } from './Flower.tsx'
+import { MeContext, useLogin } from './lib/me.ts'
+import { useRoute } from './lib/route.ts'
+import { supabase } from './lib/supabase.ts'
+import { Account } from './pages/Account.tsx'
+import { People } from './pages/People.tsx'
+import { ChoosePassword, Cover, ForgotPassword, SignIn, Welcome } from './pages/SignedOut.tsx'
+
+// Later stages add their page here.
+const PAGES = [{ path: '/people', name: 'People', Page: People }]
+
+export function App() {
+  const route = useRoute()
+  const login = useLogin()
+
+  // Email links must work whether or not someone is already signed in on this device.
+  if (route.path === '/welcome') return <Welcome key={route.query.get('token_hash')} query={route.query} />
+  if (login.status === 'loading') return <p className="wait" role="status">Loading…</p>
+  if (login.status === 'signed-out') return route.path === '/forgot' ? <ForgotPassword /> : <SignIn />
+  if (route.path === '/password') return <ChoosePassword />
+  if (login.status === 'error') {
+    return (
+      <Cover title="Can’t connect">
+        <p>Check your connection and try again.</p>
+        <button className="btn" onClick={login.retry}>Try again</button>
+      </Cover>
+    )
+  }
+  if (login.status === 'no-access') {
+    return (
+      <Cover title="No access">
+        <p>Your account isn’t active. Ask an admin for help.</p>
+        <button className="btn" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sign out</button>
+      </Cover>
+    )
+  }
+
+  const onAccount = route.path === '/account'
+  const page = PAGES.find((p) => p.path === route.path) ?? PAGES[0]!
+  return (
+    <MeContext value={login.me}>
+      <header>
+        <div className="wrap">
+          <Daisy />
+          <strong>Clicks for a Cause</strong>
+          <a className="me" href="#/account" aria-label="Your account" aria-current={onAccount ? 'page' : undefined}>
+            {[...login.me.person.name][0]?.toUpperCase()}
+          </a>
+        </div>
+      </header>
+      <nav aria-label="Sections">
+        <div className="wrap">
+          {PAGES.map((p) => (
+            <a key={p.path} href={'#' + p.path} aria-current={!onAccount && p === page ? 'page' : undefined}>{p.name}</a>
+          ))}
+        </div>
+      </nav>
+      <main className="wrap">{onAccount ? <Account /> : <page.Page />}</main>
+    </MeContext>
+  )
+}
