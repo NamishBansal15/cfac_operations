@@ -5,6 +5,7 @@ export type Me = { person: Person; email: string; roles: Role[]; can: (permissio
 type State =
   | { status: 'loading' }
   | { status: 'signed-out' }
+  | { status: 'waiting' }
   | { status: 'no-access' }
   | { status: 'error' }
   | { status: 'ready'; me: Me }
@@ -39,9 +40,11 @@ export function useLogin(): State & { retry: () => void } {
       supabase.from('people').select(PERSON_COLUMNS).eq('user_id', user.id).maybeSingle<Person>(),
       supabase.from('roles').select('key, name').order('name').returns<Role[]>(),
       supabase.rpc('my_permissions'),
-    ]).then(([person, roles, permissions]) => {
+      supabase.rpc('my_access'),
+    ]).then(([person, roles, permissions, access]) => {
       if (!current) return
-      if (person.error || roles.error || permissions.error) return setState({ status: 'error' })
+      if (person.error || roles.error || permissions.error || access.error) return setState({ status: 'error' })
+      if (access.data === 'waiting') return setState({ status: 'waiting' })
       if (!person.data?.active) return setState({ status: 'no-access' })
       const allowed = new Set(permissions.data as string[])
       setState({

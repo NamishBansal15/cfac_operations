@@ -4,7 +4,7 @@ import { useRoute } from './lib/route.ts'
 import { supabase } from './lib/supabase.ts'
 import { Account } from './pages/Account.tsx'
 import { People } from './pages/People.tsx'
-import { Cover, SignIn } from './pages/SignedOut.tsx'
+import { Cover, SignIn, SignUp } from './pages/SignedOut.tsx'
 
 // Later stages add their page here.
 const PAGES = [{ path: '/people', name: 'People', Page: People }]
@@ -14,12 +14,21 @@ export function App() {
   const login = useLogin()
 
   if (login.status === 'loading') return <p className="wait" role="status">Loading…</p>
-  if (login.status === 'signed-out') return <SignIn />
+  if (login.status === 'signed-out') return route.path === '/join' ? <SignUp /> : <SignIn />
   if (login.status === 'error') {
     return (
       <Cover title="Can’t connect">
         <p>Check your connection and try again.</p>
         <button className="btn" onClick={login.retry}>Try again</button>
+      </Cover>
+    )
+  }
+  if (login.status === 'waiting') {
+    return (
+      <Cover title="Almost there">
+        <p>Your account is made. Ask an admin to approve it, then check again.</p>
+        <button className="btn" onClick={login.retry}>Check again</button>
+        <button className="link" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sign out</button>
       </Cover>
     )
   }

@@ -89,9 +89,8 @@ revoke all on public.roles, public.role_permissions, public.people from anon, au
 grant select on public.roles, public.role_permissions, public.people to authenticated;
 grant update (name, role_key, skills, equipment, active) on public.people to authenticated;
 
--- The add-person function runs on the server with the secret key.
-grant select on public.roles, public.role_permissions to service_role;
-grant select, insert, update, delete on public.people to service_role;
+-- The reset-password function runs on the server with the secret key.
+grant select on public.people to service_role;
 
 create policy "Active members see roles" on public.roles
   for select to authenticated using ((select private.is_active_member()));
@@ -107,11 +106,11 @@ create policy "People managers edit people" on public.people
   using ((select private.has_permission('people.manage')))
   with check ((select private.has_permission('people.manage')));
 
--- There is no insert or delete policy, so the app can't do either.
+-- There is no insert or delete policy. New people arrive only through approve_person() below.
 
 ------------------------------------------------------------------- never lose the last admin
 
--- Counts only admins who have signed in. An added admin who never joined can't rescue anyone.
+-- Counts only admins who have signed in, because nobody else could rescue the team.
 create function private.keep_one_people_manager() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -160,17 +159,74 @@ language sql stable security definer set search_path = '' as $$
 $$;
 comment on function public.my_permissions() is 'What the signed-in person may do.';
 
+create function public.my_access() returns text
+language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    (select case when active then 'active' else 'deactivated' end
+     from public.people where user_id = (select auth.uid())),
+    'waiting');
+$$;
+comment on function public.my_access() is
+  'Whether the signed-in person is active, deactivated, or waiting for approval.';
+
 -- Emails stay in the login system. This is the only way the app can read other people's.
 create function public.people_accounts()
-returns table (person_id uuid, email text, joined boolean)
+returns table (person_id uuid, email text)
 language sql stable security definer set search_path = '' as $$
-  select p.id, u.email::text, u.last_sign_in_at is not null
+  select p.id, u.email::text
   from public.people p
   join auth.users u on u.id = p.user_id
   where private.has_permission('people.manage');
 $$;
 comment on function public.people_accounts() is
-  'Emails and whether each person has joined. Returns nothing unless the caller manages people.';
+  'Emails. Returns nothing unless the caller manages people.';
 
-revoke execute on function public.my_permissions(), public.people_accounts() from public, anon;
-grant execute on function public.my_permissions(), public.people_accounts() to authenticated;
+-- Anyone can make an account on the site. Until it is approved it has no row in people, so every
+-- rule above treats it like a stranger.
+create function public.people_waiting()
+returns table (user_id uuid, name text, email text, asked_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select u.id, left(btrim(coalesce(u.raw_user_meta_data ->> 'name', '')), 80), u.email::text, u.created_at
+  from auth.users u
+  where private.has_permission('people.manage')
+    and not exists (select 1 from public.people p where p.user_id = u.id)
+  order by u.created_at desc
+  limit 50;
+$$;
+comment on function public.people_waiting() is
+  'Accounts waiting for approval. Returns nothing unless the caller manages people.';
+
+create function public.approve_person(waiting_user uuid, person_name text, person_role text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  new_id uuid;
+begin
+  if not private.has_permission('people.manage') then
+    raise exception 'NOT_ALLOWED' using errcode = '42501';
+  end if;
+  insert into public.people (user_id, name, role_key)
+  values (waiting_user, btrim(person_name), person_role)
+  returning id into new_id;
+  return new_id;
+end;
+$$;
+comment on function public.approve_person(uuid, text, text) is 'Lets a waiting account in, with a role.';
+
+create function public.reject_person(waiting_user uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.has_permission('people.manage') then
+    raise exception 'NOT_ALLOWED' using errcode = '42501';
+  end if;
+  -- Only ever removes an account that was never approved.
+  delete from auth.users u
+  where u.id = waiting_user
+    and not exists (select 1 from public.people p where p.user_id = u.id);
+end;
+$$;
+comment on function public.reject_person(uuid) is 'Deletes an account that was never approved.';
+
+revoke execute on function public.my_access(), public.my_permissions(), public.people_accounts(), public.people_waiting(),
+  public.approve_person(uuid, text, text), public.reject_person(uuid) from public, anon;
+grant execute on function public.my_access(), public.my_permissions(), public.people_accounts(), public.people_waiting(),
+  public.approve_person(uuid, text, text), public.reject_person(uuid) to authenticated;

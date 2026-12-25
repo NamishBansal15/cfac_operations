@@ -11,34 +11,17 @@ Menu names in Supabase and GitHub change now and then, so look for something clo
 2. Name it `operations`, and choose **East US** as the region.
 3. Let it generate a database password. Save it.
 
-## 2. Google sign-in
+## 2. Login settings
 
-1. Go to console.cloud.google.com with a Google account the team will keep. Create a project named `cfac operations`.
-2. Open **Google Auth Platform** and choose **Get started**. App name: `Clicks for a Cause`. Audience: **External**.
-   Use a team address for both contact emails.
-3. Under **Audience**, choose **Publish app**, so sign-in isn't limited to a list of test users.
-4. Under **Clients**, choose **Create client**, type **Web application**, name `operations`. Fill in:
+In Supabase, go to **Authentication → Sign In / Providers**.
 
-   | Setting | Value |
-   |---|---|
-   | Authorized JavaScript origins | `https://namishbansal15.github.io` |
-   | Authorized redirect URIs | your Supabase project URL followed by `/auth/v1/callback` |
+1. Keep "Allow new users to sign up" **on**, and the **Email** provider **on**.
+2. Turn **off** "Confirm email". The app sends no emails, so nobody could confirm. New accounts still see
+   nothing until an admin approves them.
+3. In the Email provider's settings, set the minimum password length to `10`.
+4. Leave every other provider, such as Google, **off**. With "Confirm email" off, they aren't safe to add.
 
-5. Save the **Client ID** and **Client secret** it shows.
-
-## 3. Login settings
-
-In Supabase, under **Authentication**:
-
-1. **Sign In / Providers → Google:** turn it on, and paste in the Client ID and Client secret.
-2. On the same page:
-   - Turn **off** "Allow new users to sign up". This is what keeps strangers out.
-   - Keep "Confirm email" **on**. If it's off, unverified emails could get in.
-   - Then turn the **Email** provider **off**, because nobody uses a password.
-3. **URL Configuration:** set the Site URL to `https://namishbansal15.github.io/cfac_operations/`. Keep the last slash.
-   Add the same address under Redirect URLs.
-
-## 4. GitHub
+## 3. GitHub
 
 1. In the repository, go to **Settings → Pages** and set Source to **GitHub Actions**, not "Deploy from a branch".
 2. In Supabase, go to **Account → Access Tokens** and create one named `GitHub deploy`.
@@ -60,13 +43,12 @@ In Supabase, under **Authentication**:
 
 4. Go to **Actions → Test and deploy → Run workflow**. Wait for three green ticks.
 
-## 5. The first admin
+## 4. The first admin
 
-Only the first person is added this way. Everyone else is added in the app.
+Only the first person is approved this way. After that, admins approve people in the app.
 
-1. In Supabase, go to **Authentication → Users → Add user → Create new user**. Enter your own Google email,
-   type any long random password (it will never be used), and keep **Auto Confirm User** ticked.
-2. Open **SQL Editor**, paste this, change the name and email, and run it:
+1. Open the site, choose **Make an account**, and sign up. It will say "Almost there".
+2. In Supabase, open **SQL Editor**, paste this, change the name and email, and run it:
 
    ```sql
    insert into public.people (name, role_key, user_id)
@@ -74,6 +56,6 @@ Only the first person is added this way. Everyone else is added in the app.
    returning name, role_key;
    ```
 
-   It should show one row. If it shows none, the email doesn't match the user you created. Use lowercase.
-3. Open the site and choose **Continue with Google**.
-4. Add the other admins first, so you're never the only one.
+   It should show one row. If it shows none, the email doesn't match your account. Use lowercase.
+3. Back on the site, press **Check again**.
+4. Have the other admins make accounts, and approve them first, so you're never the only one.

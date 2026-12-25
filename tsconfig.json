@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "vite.config.ts", "supabase/functions/add-person/validate.ts"]
+  "include": ["src", "tests", "vite.config.ts"]
 }

@@ -20,7 +20,7 @@ Ask before adding any other major dependency or paid service.
 - Pages serves static files only. All server work goes in Supabase: database functions, row-level security and Edge Functions.
 - Set Vite's `base` to the repository name, or `/` with a custom domain.
 - Use hash-based routes so refreshing or opening a link to an inner page doesn't give a 404.
-- Add the live site address to Supabase's allowed login redirect URLs, and test Google sign-in on the live site.
+- Set the live site address as Supabase's Site URL, and test making an account and signing in on the live site.
 - Treat the site's code as public. Only the Supabase project URL and publishable key may appear in it. Row-level security is what protects the data.
 - Never put real names, emails, orders or stock data in the repository, including in test or seed data.
 - Run the tests before each deploy, and don't deploy if they fail.
@@ -117,9 +117,9 @@ Planner rules:
 | Add and edit orders | Yes | No |
 | Run the planner, approve and assign tasks | Yes | No |
 | See own tasks, mark them done or decline them | Yes | Yes |
-| Add people and change roles | Yes | No |
+| Approve people, change roles, reset passwords | Yes | No |
 
-- People sign in with Google only. An admin adds their exact Google email first, and there is no public sign-up. The app has no passwords and sends no emails.
+- Anyone can make an account on the site with an email and password, but it sees nothing until an admin approves it and picks a role. The app sends no emails: admins give out temporary passwords when someone forgets theirs.
 - Enforce roles with Supabase row-level security, not only by hiding buttons.
 - Store only a name, email, role, skills and equipment for each person, plus whether they are active. Emails stay in Supabase's login system.
 - Deactivate people, never delete them. The last admin can't be demoted or deactivated.
@@ -138,7 +138,7 @@ Planner rules:
 
 Finish and approve one stage before starting the next.
 
-1. **Setup:** project, database, Google sign-in, adding people, roles, first deploy
+1. **Setup:** project, database, accounts with admin approval, roles, first deploy
 2. **Inventory:** items, movement log, counts, low-stock notices, history
 3. **People:** what each person has, give and return items
 4. **Production:** recipes, print batches, assembly batches, "how many can we make"

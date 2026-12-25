@@ -8,13 +8,13 @@
 | `roles` | Admin, volunteer | A new role is a new row, not a code change. |
 | `role_permissions` | What each role may do | Security rules ask "may this person manage people?", never "is this an admin?". A team lead later needs only new rows. |
 
-Emails are not in these tables. Supabase's login system holds them, and there are no passwords.
+Emails and passwords are not in these tables. Supabase's login system holds them.
 
-## Signing in
+## Joining
 
-People sign in with Google. When an admin adds someone, the `add-person` function makes a login for that
-exact email. Sign-ups are turned off, so Google can only let in emails that already have a login.
-
+Anyone can make an account on the site, but it has no row in `people`, so every rule treats it like a
+stranger. An admin approves it with `approve_person()`, which adds the row, or removes it with
+`reject_person()`. Emails aren't checked, so admins should ask the person before approving.
 
 ## Who can do what
 
@@ -25,11 +25,12 @@ The database checks every request itself. Hiding a button in the app is only a c
 | See people and roles | No | Yes | Yes |
 | See other people's emails | No | No | Yes, through `people_accounts()` |
 | Edit people, change roles, deactivate | No | No | Yes |
-| Add someone, or fix their email before they join | No | No | Yes, through the `add-person` function |
+| Approve or remove a waiting account | No | No | Yes |
+| Give someone a temporary password | No | No | Yes, through the `reset-password` function |
 | Add or delete rows in `people` directly | No | No | No |
 | Change what a role may do | No | No | No, only by a migration |
 
-A deactivated person, or a login with no row in `people`, sees nothing.
+A deactivated person, or an account still waiting for approval, sees nothing.
 
 The database also refuses to demote or deactivate the last admin who has signed in.
 

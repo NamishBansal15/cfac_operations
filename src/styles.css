@@ -36,7 +36,6 @@ main.wrap { padding-block: 20px 88px; }
 .btn { display: inline-grid; place-items: center; min-height: 46px; padding: 8px 18px; border: 1px solid var(--plum); border-radius: 24px; background: var(--plum); color: #fff; text-align: center; text-decoration: none; }
 .btn.alt { background: #fff; color: var(--plum); }
 .btn.danger { background: #fff; color: var(--red); border-color: var(--red); }
-.btn.google { grid-auto-flow: column; justify-content: center; gap: 10px; background: #fff; color: var(--ink); border-color: var(--ink); }
 .link { display: inline-block; min-height: 44px; padding: 10px 4px; border: 0; background: none; color: inherit; text-decoration: underline; }
 form { display: grid; gap: 14px; }
 label { display: grid; gap: 4px; }
@@ -47,6 +46,7 @@ legend { padding: 0 0 4px; }
 .err { color: var(--red); }
 .err:empty { display: none; }
 .note { margin: 10px 0 16px; background: var(--cream); border-radius: 8px; padding: 12px 14px; overflow-wrap: anywhere; }
+.secret { font-size: 22px; text-align: center; user-select: all; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-height: 44px; padding: 8px 14px; border: 1px solid var(--ink); border-radius: 22px; background: #fff; }
 .chip[aria-pressed='true'] { background: var(--ink); color: #fff; }
@@ -80,6 +80,7 @@ dl { margin-block: 18px; border-top: 1px solid var(--ink); }
 dl div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid #d9d3d5; }
 dt { color: var(--soft); }
 dd { text-align: right; overflow-wrap: anywhere; }
+.change { margin-bottom: 14px; }
 .stack { display: grid; gap: 10px; }
 
 dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 0; border-radius: 14px; color: var(--ink); }

@@ -16,7 +16,6 @@ export default defineConfig({
           include: ['tests/database/**/*.test.ts'],
           // These share one database, so they run one file at a time.
           fileParallelism: false,
-          globalSetup: 'tests/database/setup.ts',
           testTimeout: 20_000,
           hookTimeout: 60_000,
         },

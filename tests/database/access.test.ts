@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest'
-import { emptyDatabase, member, person, signIn, sql, visitor, type Member } from './helpers.ts'
+import { emptyDatabase, member, person, sql, visitor, type Member } from './helpers.ts'
 
 let admin: Member, volunteer: Member, other: Member, deactivated: Member, stranger: Member
 
@@ -85,7 +85,7 @@ describe('an admin', () => {
   test('sees emails and edits people', async () => {
     const accounts = await admin.client.rpc('people_accounts')
     expect(accounts.data).toHaveLength(4)
-    expect(accounts.data).toContainEqual({ person_id: volunteer.id, email: volunteer.email, joined: true })
+    expect(accounts.data).toContainEqual({ person_id: volunteer.id, email: volunteer.email })
     const r = await admin.client.from('people').update({ skills: ['Printing'], equipment: ['3D printer'] }).eq('id', other.id).select()
     expect(r.error).toBeNull()
     expect(await person(other.id)).toMatchObject({ skills: ['Printing'], equipment: ['3D printer'] })
@@ -115,16 +115,20 @@ describe('someone without access', () => {
     expect(await person(other.id)).toMatchObject({ role_key: 'volunteer' })
   })
 
-  test('a visitor is refused everywhere, and a stranger with a Google account cannot get in', async () => {
+  test('a visitor is refused everywhere', async () => {
     const v = visitor()
     for (const table of ['people', 'roles', 'role_permissions']) {
       expect((await v.from(table).select('*')).error).not.toBeNull()
     }
     expect((await v.rpc('people_accounts')).error).not.toBeNull()
-    expect((await v.auth.signUp({ email: 'new@example.com', password: 'long-enough-password' })).error).not.toBeNull()
-    expect((await v.auth.signInWithPassword({ email: volunteer.email, password: 'any-password' })).error).not.toBeNull()
-    expect((await signIn('new@example.com')).refused).toBe('signup_disabled')
-    expect(await sql(`select 1 from auth.users where email = 'new@example.com'`)).toEqual([])
+  })
+
+  test('each account can learn only its own standing', async () => {
+    const standing = async (m: Member) => (await m.client.rpc('my_access')).data
+    expect(await standing(volunteer)).toBe('active')
+    expect(await standing(deactivated)).toBe('deactivated')
+    expect(await standing(stranger)).toBe('waiting')
+    expect((await visitor().rpc('my_access')).error).not.toBeNull()
   })
 
   test('deactivating someone locks them out at once, even if they are signed in', async () => {
