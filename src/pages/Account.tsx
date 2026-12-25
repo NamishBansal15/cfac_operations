@@ -20,7 +20,6 @@ export function Account() {
         ))}
       </dl>
       <div className="stack">
-        <a className="btn alt" href="#/password">Change password</a>
         <button className="btn alt" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sign out</button>
       </div>
     </>

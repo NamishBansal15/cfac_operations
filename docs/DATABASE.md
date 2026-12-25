@@ -8,7 +8,13 @@
 | `roles` | Admin, volunteer | A new role is a new row, not a code change. |
 | `role_permissions` | What each role may do | Security rules ask "may this person manage people?", never "is this an admin?". A team lead later needs only new rows. |
 
-Emails and passwords are not in these tables. Supabase's login system holds them.
+Emails are not in these tables. Supabase's login system holds them, and there are no passwords.
+
+## Signing in
+
+People sign in with Google. When an admin adds someone, the `add-person` function makes a login for that
+exact email. Sign-ups are turned off, so Google can only let in emails that already have a login.
+
 
 ## Who can do what
 
@@ -19,7 +25,7 @@ The database checks every request itself. Hiding a button in the app is only a c
 | See people and roles | No | Yes | Yes |
 | See other people's emails | No | No | Yes, through `people_accounts()` |
 | Edit people, change roles, deactivate | No | No | Yes |
-| Invite someone | No | No | Yes, through the `invite-person` function |
+| Add someone, or fix their email before they join | No | No | Yes, through the `add-person` function |
 | Add or delete rows in `people` directly | No | No | No |
 | Change what a role may do | No | No | No, only by a migration |
 

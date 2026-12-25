@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - name: Update the live database and the invitation function
+      - name: Update the live database and the add-person function
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -55,7 +55,7 @@ jobs:
           if [ -z "$ref" ]; then echo "SUPABASE_URL should look like https://abcdefgh.supabase.co"; exit 1; fi
           npx supabase link --project-ref "$ref"
           npx supabase db push --remote --yes
-          npx supabase functions deploy invite-person --project-ref "$ref" --use-api
+          npx supabase functions deploy add-person --project-ref "$ref" --use-api
 
   site:
     needs: database

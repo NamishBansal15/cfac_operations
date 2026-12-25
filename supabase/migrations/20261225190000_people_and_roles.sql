@@ -89,7 +89,7 @@ revoke all on public.roles, public.role_permissions, public.people from anon, au
 grant select on public.roles, public.role_permissions, public.people to authenticated;
 grant update (name, role_key, skills, equipment, active) on public.people to authenticated;
 
--- The invitation function runs on the server with the secret key.
+-- The add-person function runs on the server with the secret key.
 grant select on public.roles, public.role_permissions to service_role;
 grant select, insert, update, delete on public.people to service_role;
 
@@ -111,7 +111,7 @@ create policy "People managers edit people" on public.people
 
 ------------------------------------------------------------------- never lose the last admin
 
--- Counts only admins who have signed in. An invited admin who never joined can't rescue anyone.
+-- Counts only admins who have signed in. An added admin who never joined can't rescue anyone.
 create function private.keep_one_people_manager() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare

@@ -1,7 +1,7 @@
-// Invites a new person, or sends a fresh link to someone who hasn't joined yet.
+// Adds a person who may sign in with Google, or fixes the email of someone who hasn't joined yet.
 // This runs on Supabase's servers. It is the only code that uses the secret key.
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0'
-import { parseInvite } from './validate.ts'
+import { parseRequest } from './validate.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -31,13 +31,13 @@ Deno.serve(async (req) => {
   })
   const { data: permissions, error: whoError } = await caller.rpc('my_permissions')
   if (whoError || !(permissions as string[]).includes('people.manage')) {
-    return reply(403, { error: 'Only an admin can invite people.' })
+    return reply(403, { error: 'Only an admin can add people.' })
   }
 
   // 2. Check what was sent.
-  let invite
+  let wanted
   try {
-    invite = parseInvite(await req.json())
+    wanted = parseRequest(await req.json())
   } catch (e) {
     return reply(400, { error: e instanceof SyntaxError ? 'Nothing to send.' : (e as Error).message })
   }
@@ -45,19 +45,29 @@ Deno.serve(async (req) => {
   // 3. From here on, use the secret key.
   const admin = createClient(url, key('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), noSession)
 
-  if (invite.kind === 'resend') {
+  if (wanted.kind === 'change-email') {
     const { data: person } = await admin
-      .from('people').select('user_id').eq('id', invite.personId).eq('active', true).maybeSingle()
-    if (!person?.user_id) return reply(404, { error: 'That person was not found.' })
-    const { data: login } = await admin.auth.admin.getUserById(person.user_id)
-    if (!login.user?.email) return reply(404, { error: 'That person was not found.' })
-    if (login.user.last_sign_in_at) return reply(409, { error: 'They have already joined.' })
-    const { error } = await admin.auth.admin.inviteUserByEmail(login.user.email)
-    return error ? emailFailed(error) : reply(200, { ok: true })
+      .from('people').select('user_id').eq('id', wanted.personId).maybeSingle()
+    const { data: login } = person?.user_id ? await admin.auth.admin.getUserById(person.user_id) : { data: null }
+    if (!login?.user) return reply(404, { error: 'That person was not found.' })
+    // Once they have signed in, the account is theirs. Changing it could hand it to someone else.
+    if (login.user.last_sign_in_at) return reply(409, { error: 'They have already joined, so their email can’t change.' })
+    // Swap the unused login for a new one, so the mistyped email can never get in.
+    const { data: fresh, error } = await admin.auth.admin.createUser({ email: wanted.email, email_confirm: true })
+    if (error) return loginError(error)
+    const { error: swapError } = await admin
+      .from('people').update({ user_id: fresh.user.id }).eq('id', wanted.personId)
+    if (swapError) {
+      await admin.auth.admin.deleteUser(fresh.user.id)
+      return serverError('swap login', swapError)
+    }
+    const { error: oldError } = await admin.auth.admin.deleteUser(login.user.id)
+    if (oldError) console.error('delete old login failed', oldError.code) // Harmless: it belongs to no one.
+    return reply(200, { ok: true })
   }
 
-  // Add the person first, so an unknown role or bad value stops us before any email goes out.
-  const { email, ...details } = invite.person
+  // Add the person first, so an unknown role or bad value stops us before a login exists.
+  const { email, ...details } = wanted.person
   const { data: row, error: rowError } = await admin.from('people').insert(details).select('id').single()
   if (rowError) {
     return rowError.code === '23503'
@@ -65,21 +75,16 @@ Deno.serve(async (req) => {
       : serverError('add person', rowError)
   }
 
-  const { data: login, error } = await admin.auth.admin.inviteUserByEmail(email)
+  // Sign-ups are off, so Google only lets in emails that already have a login. This makes that login.
+  const { data: login, error } = await admin.auth.admin.createUser({ email, email_confirm: true })
   if (error) {
     await admin.from('people').delete().eq('id', row.id)
-    return error.code === 'email_exists'
-      ? reply(409, { error: 'Someone with that email already has an account.' })
-      : emailFailed(error)
+    return loginError(error)
   }
 
   const { error: linkError } = await admin.from('people').update({ user_id: login.user.id }).eq('id', row.id)
   if (linkError) {
     await admin.from('people').delete().eq('id', row.id)
-    // 23505: this login already belongs to someone who was invited before and hasn't joined.
-    if (linkError.code === '23505') {
-      return reply(409, { error: 'That email was already invited. Use Resend instead.' })
-    }
     await admin.auth.admin.deleteUser(login.user.id)
     return serverError('link login', linkError)
   }
@@ -87,13 +92,12 @@ Deno.serve(async (req) => {
   return reply(201, { ok: true, person_id: row.id })
 })
 
-// Logs hold only an error code, never a name or email.
-function emailFailed(error: { code?: string; status?: number }) {
-  console.error('invite email failed', error.code, error.status)
-  return error.status === 429
-    ? reply(429, { error: 'Too many emails just now. Try again in a little while.' })
-    : reply(502, { error: 'The invitation email could not be sent. Check the email settings in Supabase.' })
+function loginError(error: { code?: string }) {
+  return error.code === 'email_exists'
+    ? reply(409, { error: 'Someone with that email was already added.' })
+    : serverError('save login', error)
 }
+// Logs hold only an error code, never a name or email.
 function serverError(step: string, error: { code?: string }) {
   console.error(step, 'failed', error.code)
   return reply(500, { error: 'Something went wrong. Nothing was saved.' })

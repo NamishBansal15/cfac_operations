@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest'
-import { emptyDatabase, member, person, sql, visitor, type Member } from './helpers.ts'
+import { emptyDatabase, member, person, signIn, sql, visitor, type Member } from './helpers.ts'
 
 let admin: Member, volunteer: Member, other: Member, deactivated: Member, stranger: Member
 
@@ -115,13 +115,15 @@ describe('someone without access', () => {
     expect(await person(other.id)).toMatchObject({ role_key: 'volunteer' })
   })
 
-  test('a visitor is refused everywhere and cannot sign up', async () => {
+  test('a visitor is refused everywhere, and a stranger with a Google account cannot get in', async () => {
     const v = visitor()
     for (const table of ['people', 'roles', 'role_permissions']) {
       expect((await v.from(table).select('*')).error).not.toBeNull()
     }
     expect((await v.rpc('people_accounts')).error).not.toBeNull()
     expect((await v.auth.signUp({ email: 'new@example.com', password: 'long-enough-password' })).error).not.toBeNull()
+    expect((await v.auth.signInWithPassword({ email: volunteer.email, password: 'any-password' })).error).not.toBeNull()
+    expect((await signIn('new@example.com')).refused).toBe('signup_disabled')
     expect(await sql(`select 1 from auth.users where email = 'new@example.com'`)).toEqual([])
   })
 

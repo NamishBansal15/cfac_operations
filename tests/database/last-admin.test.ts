@@ -20,7 +20,7 @@ test('the only admin can still edit their own name', async () => {
   expect((await ada.client.from('people').update({ name: 'Ada L' }).eq('id', ada.id)).error).toBeNull()
 })
 
-test('an invited admin who has never signed in does not count', async () => {
+test('an added admin who has never signed in does not count', async () => {
   const { data } = await server.auth.admin.createUser({ email: 'ivy@example.com' })
   await server.from('people').insert({ name: 'Ivy', role_key: 'admin', user_id: data.user!.id })
   const r = await ada.client.from('people').update({ active: false }).eq('id', ada.id)

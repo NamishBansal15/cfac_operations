@@ -4,7 +4,7 @@ import { useRoute } from './lib/route.ts'
 import { supabase } from './lib/supabase.ts'
 import { Account } from './pages/Account.tsx'
 import { People } from './pages/People.tsx'
-import { ChoosePassword, Cover, ForgotPassword, SignIn, Welcome } from './pages/SignedOut.tsx'
+import { Cover, SignIn } from './pages/SignedOut.tsx'
 
 // Later stages add their page here.
 const PAGES = [{ path: '/people', name: 'People', Page: People }]
@@ -13,11 +13,8 @@ export function App() {
   const route = useRoute()
   const login = useLogin()
 
-  // Email links must work whether or not someone is already signed in on this device.
-  if (route.path === '/welcome') return <Welcome key={route.query.get('token_hash')} query={route.query} />
   if (login.status === 'loading') return <p className="wait" role="status">Loading…</p>
-  if (login.status === 'signed-out') return route.path === '/forgot' ? <ForgotPassword /> : <SignIn />
-  if (route.path === '/password') return <ChoosePassword />
+  if (login.status === 'signed-out') return <SignIn />
   if (login.status === 'error') {
     return (
       <Cover title="Can’t connect">

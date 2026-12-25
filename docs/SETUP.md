@@ -11,41 +11,36 @@ Menu names in Supabase and GitHub change now and then, so look for something clo
 2. Name it `operations`, and choose **East US** as the region.
 3. Let it generate a database password. Save it.
 
-## 2. Team email
+## 2. Google sign-in
 
-The app sends invitations from the team's Gmail account.
-
-1. In that Google account, turn on **2-Step Verification** (Security settings).
-2. Go to myaccount.google.com/apppasswords and create an app password named `Supabase`. Save it.
-3. In Supabase, go to **Authentication → Emails → SMTP Settings** and turn on custom SMTP:
+1. Go to console.cloud.google.com with a Google account the team will keep. Create a project named `cfac operations`.
+2. Open **Google Auth Platform** and choose **Get started**. App name: `Clicks for a Cause`. Audience: **External**.
+   Use a team address for both contact emails.
+3. Under **Audience**, choose **Publish app**, so sign-in isn't limited to a list of test users.
+4. Under **Clients**, choose **Create client**, type **Web application**, name `operations`. Fill in:
 
    | Setting | Value |
    |---|---|
-   | Sender email | the team Gmail address |
-   | Sender name | Clicks for a Cause |
-   | Host | `smtp.gmail.com` |
-   | Port | `465` |
-   | Username | the team Gmail address |
-   | Password | the app password, without spaces |
+   | Authorized JavaScript origins | `https://namishbansal15.github.io` |
+   | Authorized redirect URIs | your Supabase project URL followed by `/auth/v1/callback` |
+
+5. Save the **Client ID** and **Client secret** it shows.
 
 ## 3. Login settings
 
 In Supabase, under **Authentication**:
 
-1. **Sign In / Providers:** turn **off** "Allow new users to sign up". Keep the Email provider **on**.
-2. **Email provider settings:** set the minimum password length to `12`, and the email link (OTP) expiry to `86400` seconds.
+1. **Sign In / Providers → Google:** turn it on, and paste in the Client ID and Client secret.
+2. On the same page:
+   - Turn **off** "Allow new users to sign up". This is what keeps strangers out.
+   - Keep "Confirm email" **on**. If it's off, unverified emails could get in.
+   - Then turn the **Email** provider **off**, because nobody uses a password.
 3. **URL Configuration:** set the Site URL to `https://namishbansal15.github.io/cfac_operations/`. Keep the last slash.
    Add the same address under Redirect URLs.
-4. **Emails → Templates:** replace the whole body of two templates with the contents of these files:
-
-   | Template | Subject | Body |
-   |---|---|---|
-   | Invite user | You're invited to Clicks for a Cause | `supabase/templates/invite.html` |
-   | Reset password | Choose a new password | `supabase/templates/recovery.html` |
 
 ## 4. GitHub
 
-1. In the repository, go to **Settings → Pages** and set Source to **GitHub Actions**.
+1. In the repository, go to **Settings → Pages** and set Source to **GitHub Actions**, not "Deploy from a branch".
 2. In Supabase, go to **Account → Access Tokens** and create one named `GitHub deploy`.
 3. In the repository, go to **Settings → Secrets and variables → Actions**.
 
@@ -67,9 +62,10 @@ In Supabase, under **Authentication**:
 
 ## 5. The first admin
 
-Only the first person is added this way. Everyone else is invited from the app.
+Only the first person is added this way. Everyone else is added in the app.
 
-1. In Supabase, go to **Authentication → Users → Add user → Send invitation**, and enter your own email.
+1. In Supabase, go to **Authentication → Users → Add user → Create new user**. Enter your own Google email,
+   type any long random password (it will never be used), and keep **Auto Confirm User** ticked.
 2. Open **SQL Editor**, paste this, change the name and email, and run it:
 
    ```sql
@@ -78,6 +74,6 @@ Only the first person is added this way. Everyone else is invited from the app.
    returning name, role_key;
    ```
 
-   It should show one row. If it shows none, the email doesn't match the one you invited.
-3. Open the invitation email, accept, and choose a password.
-4. In the app, invite the other admins first, so you're never the only one.
+   It should show one row. If it shows none, the email doesn't match the user you created. Use lowercase.
+3. Open the site and choose **Continue with Google**.
+4. Add the other admins first, so you're never the only one.

@@ -16,14 +16,16 @@ You need Node 22 and Docker.
 npm install
 npx supabase start
 cp .env.example .env.local   # then paste in the publishable key it printed
+node tests/fake-google.mjs   # in a second terminal: a stand-in for Google sign-in
 npm run dev
 ```
 
-Emails sent by the local copy appear at http://127.0.0.1:54324 and never go to anyone.
+The stand-in is reached at `host.docker.internal`. If your browser can't find that name, add
+`127.0.0.1 host.docker.internal` to your computer's hosts file.
 
 ## Tests
 
 ```bash
 npm test          # quick checks
-npm run test:db   # security and invitation tests, needs `npx supabase start`. Clears the local database.
+npm run test:db   # security and sign-in tests, needs `npx supabase start`. Clears the local database.
 ```

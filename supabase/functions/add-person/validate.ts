@@ -8,7 +8,9 @@ export type NewPerson = {
   equipment: string[]
 }
 
-export type InviteRequest = { kind: 'new'; person: NewPerson } | { kind: 'resend'; personId: string }
+export type AddRequest =
+  | { kind: 'new'; person: NewPerson }
+  | { kind: 'change-email'; personId: string; email: string }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -22,19 +24,20 @@ function textList(value: unknown, label: string): string[] {
 }
 
 /** Checks what the browser sent. Throws an Error with a message that is safe to show. */
-export function parseInvite(body: unknown): InviteRequest {
+export function parseRequest(body: unknown): AddRequest {
   if (typeof body !== 'object' || body === null) throw new Error('Nothing to send.')
   const b = body as Record<string, unknown>
 
-  if (b.resend_to !== undefined) {
-    if (typeof b.resend_to !== 'string' || !UUID.test(b.resend_to)) throw new Error('That person was not found.')
-    return { kind: 'resend', personId: b.resend_to }
+  const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : ''
+  if (!EMAIL.test(email) || email.length > 254) throw new Error('Enter a valid email address.')
+
+  if (b.change_email_of !== undefined) {
+    if (typeof b.change_email_of !== 'string' || !UUID.test(b.change_email_of)) throw new Error('That person was not found.')
+    return { kind: 'change-email', personId: b.change_email_of, email }
   }
 
   const name = typeof b.name === 'string' ? b.name.trim() : ''
   if (!name || name.length > 80) throw new Error('Enter a name of up to 80 characters.')
-  const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : ''
-  if (!EMAIL.test(email) || email.length > 254) throw new Error('Enter a valid email address.')
   if (typeof b.role_key !== 'string' || !b.role_key) throw new Error('Choose a role.')
 
   return {

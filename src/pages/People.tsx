@@ -12,7 +12,7 @@ export function People() {
   const manage = can('people.manage')
   const [people, setPeople] = useState<Row[]>()
   const [failed, setFailed] = useState(false)
-  const [open, setOpen] = useState<'invite' | Row>()
+  const [open, setOpen] = useState<'add' | Row>()
   const [message, setMessage] = useState('')
 
   const load = useCallback(async () => {
@@ -51,7 +51,7 @@ export function People() {
     <>
       <div className="title">
         <h1>People</h1>
-        {manage && <button className="btn" onClick={() => setOpen('invite')}>Invite someone</button>}
+        {manage && <button className="btn" onClick={() => setOpen('add')}>Add someone</button>}
       </div>
       {failed && <p className="err" role="alert">Can’t load people. <button className="link" onClick={() => void load()}>Try again</button></p>}
       {!people && !failed && <p className="soft" role="status">Loading…</p>}
@@ -60,51 +60,42 @@ export function People() {
           <h2>{title}</h2>
           <ul>
             {rows.map((p) => (
-              <PersonRow key={p.id} person={p} manage={manage} onEdit={() => setOpen(p)} onMessage={setMessage} />
+              <PersonRow key={p.id} person={p} manage={manage} onEdit={() => setOpen(p)} />
             ))}
           </ul>
         </section>
       ) : null)}
-      {open === 'invite' && <InviteDialog skills={skills} onClose={() => setOpen(undefined)} onDone={done} />}
-      {open && open !== 'invite' && <EditDialog person={open} skills={skills} onClose={() => setOpen(undefined)} onDone={done} />}
+      {open === 'add' && <AddDialog skills={skills} onClose={() => setOpen(undefined)} onAdded={() => void load()} />}
+      {open && open !== 'add' && <EditDialog person={open} skills={skills} onClose={() => setOpen(undefined)} onDone={done} />}
       <div className="toast" role="status">{message}</div>
     </>
   )
 }
 
-function PersonRow({ person, manage, onEdit, onMessage }: {
-  person: Row; manage: boolean; onEdit: () => void; onMessage: (text: string) => void
-}) {
-  const [busy, setBusy] = useState(false)
-  const waiting = manage && person.active && person.account && !person.account.joined
-  const resend = async () => {
-    setBusy(true)
-    onMessage((await invite({ resend_to: person.id })) || `New invitation sent to ${person.name}.`)
-    setBusy(false)
-  }
+/** Added by an admin, but hasn't signed in yet. */
+const isWaiting = (person: Row) => Boolean(person.active && person.account && !person.account.joined)
+
+function PersonRow({ person, manage, onEdit }: { person: Row; manage: boolean; onEdit: () => void }) {
   return (
     <li className="row">
       <PersonFlower id={person.id} name={person.name} />
       <div className="grow">
         <span className="name">{person.name}</span>
-        {waiting && <span className="tag">Invited</span>}
+        {isWaiting(person) && <span className="tag">Not joined yet</span>}
         {person.account && <div className="soft">{person.account.email}</div>}
         {person.skills.length > 0 && <div>{person.skills.join(', ')}</div>}
         {person.equipment.length > 0 && <div className="soft">Has {person.equipment.join(', ')}</div>}
       </div>
       {manage && (
-        <div className="actions">
-          <button className="btn alt" onClick={onEdit} aria-label={`Edit ${person.name}`}>Edit</button>
-          {waiting && <button className="btn alt" onClick={resend} disabled={busy} aria-label={`Resend invitation to ${person.name}`}>Resend</button>}
-        </div>
+        <button className="btn alt" onClick={onEdit} aria-label={`Edit ${person.name}`}>Edit</button>
       )}
     </li>
   )
 }
 
 /** Calls the server function. Returns a message if it failed. */
-async function invite(body: object): Promise<string> {
-  const { error } = await supabase.functions.invoke('invite-person', { body })
+async function addPerson(body: object): Promise<string> {
+  const { error } = await supabase.functions.invoke('add-person', { body })
   if (!error) return ''
   const answer = await (error.context as Response | undefined)?.json?.().catch(() => null)
   return answer?.error ?? friendlyError({})
@@ -168,41 +159,67 @@ function SkillPicker({ known, value, onChange }: { known: string[]; value: strin
   )
 }
 
-type DialogProps = { skills: string[]; onClose: () => void; onDone: (message: string) => void }
+const EMAIL_HINT = 'The exact email of the Google account they will use. Personal Gmail works best.'
 
-function InviteDialog({ skills: known, onClose, onDone }: DialogProps) {
+function AddDialog({ skills: known, onClose, onAdded }: { skills: string[]; onClose: () => void; onAdded: () => void }) {
   const [skills, setSkills] = useState<string[]>([])
+  const [added, setAdded] = useState<{ name: string; text: string }>()
+  const [copied, setCopied] = useState(false)
   const { busy, error, onSubmit } = useSubmit(async (form) => {
     const name = String(form.get('name')).trim()
-    const problem = await invite({
+    const email = String(form.get('email')).trim()
+    const problem = await addPerson({
       name,
-      email: String(form.get('email')).trim(),
+      email,
       role_key: form.get('role'),
       skills,
       equipment: splitList(String(form.get('equipment'))),
     })
     if (problem) return problem
-    onDone(`Invitation sent to ${name}.`)
+    const site = window.location.origin + import.meta.env.BASE_URL
+    setAdded({ name, text: `You've been added to the Clicks for a Cause app. Sign in with Google as ${email}: ${site}` })
+    onAdded()
   })
+
+  if (added) {
+    return (
+      <Dialog title={`${added.name} was added`} onClose={onClose}>
+        <p>The app doesn’t send emails, so text them this:</p>
+        <p className="note">{added.text}</p>
+        <div className="end">
+          <button className="btn alt" onClick={() => navigator.clipboard.writeText(added.text).then(() => setCopied(true), () => {})}>
+            {copied ? 'Copied' : 'Copy message'}
+          </button>
+          <button className="btn" onClick={onClose}>Done</button>
+        </div>
+      </Dialog>
+    )
+  }
   return (
-    <Dialog title="Invite someone" onClose={onClose}>
+    <Dialog title="Add someone" onClose={onClose}>
       <form onSubmit={onSubmit}>
         <label>Name<input name="name" maxLength={80} autoComplete="off" required /></label>
-        <label>Email<input name="email" type="email" autoComplete="off" required /></label>
+        <label>
+          Google email
+          <input name="email" type="email" autoComplete="off" aria-describedby="email-hint" required />
+          <span className="soft" id="email-hint">{EMAIL_HINT}</span>
+        </label>
         <RolePicker value="volunteer" />
         <SkillPicker known={known} value={skills} onChange={setSkills} />
         <label>Equipment (optional)<input name="equipment" placeholder="3D printer, car" /></label>
         <FormError>{error}</FormError>
         <div className="end">
           <button type="button" className="btn alt" onClick={onClose}>Cancel</button>
-          <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Send invitation'}</button>
+          <button className="btn" disabled={busy}>{busy ? 'Adding…' : 'Add'}</button>
         </div>
       </form>
     </Dialog>
   )
 }
 
-function EditDialog({ person, skills: known, onClose, onDone }: DialogProps & { person: Row }) {
+type EditProps = { person: Row; skills: string[]; onClose: () => void; onDone: (message: string) => void }
+
+function EditDialog({ person, skills: known, onClose, onDone }: EditProps) {
   const [skills, setSkills] = useState(person.skills)
   const [confirming, setConfirming] = useState(false)
 
@@ -217,6 +234,11 @@ function EditDialog({ person, skills: known, onClose, onDone }: DialogProps & { 
   const { busy, error, onSubmit } = useSubmit(async (form) => {
     const name = String(form.get('name')).trim()
     if (!name) return 'Enter a name.'
+    const email = String(form.get('email') ?? '').trim()
+    if (email && email !== person.account?.email) {
+      const problem = await addPerson({ change_email_of: person.id, email })
+      if (problem) return problem
+    }
     const problem = await save({
       name,
       role_key: String(form.get('role')),
@@ -236,6 +258,13 @@ function EditDialog({ person, skills: known, onClose, onDone }: DialogProps & { 
     <Dialog title={`Edit ${person.name}`} onClose={onClose}>
       <form onSubmit={onSubmit}>
         <label>Name<input name="name" defaultValue={person.name} maxLength={80} autoComplete="off" required /></label>
+        {isWaiting(person) && (
+          <label>
+            Google email
+            <input name="email" type="email" defaultValue={person.account?.email} autoComplete="off" aria-describedby="email-hint" required />
+            <span className="soft" id="email-hint">You can fix this until they first sign in.</span>
+          </label>
+        )}
         <RolePicker value={person.role_key} />
         <SkillPicker known={known} value={skills} onChange={setSkills} />
         <label>Equipment<input name="equipment" defaultValue={person.equipment.join(', ')} placeholder="3D printer, car" /></label>
