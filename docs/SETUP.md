@@ -32,6 +32,7 @@ In Supabase, go to **Authentication → Sign In / Providers**.
    | Project settings | Read only |
    | API keys | Read only |
    | API key secrets | Read only |
+   | Connection pooling | Read only |
    | Edge Functions | Read and write |
 
 3. In the repository, go to **Settings → Secrets and variables → Actions**.
