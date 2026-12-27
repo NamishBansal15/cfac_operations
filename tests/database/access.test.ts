@@ -76,7 +76,10 @@ describe('a volunteer', () => {
     expect((await c.from('role_permissions').delete().eq('role_key', 'admin')).error).not.toBeNull()
     expect((await c.from('roles').insert({ key: 'boss', name: 'Boss' })).error).not.toBeNull()
     expect((await c.from('roles').update({ name: 'X' }).eq('key', 'admin')).error).not.toBeNull()
-    expect(await sql('select * from public.role_permissions')).toEqual([{ role_key: 'admin', permission: 'people.manage' }])
+    expect(await sql('select * from public.role_permissions order by permission')).toEqual([
+      { role_key: 'admin', permission: 'people.manage' },
+      { role_key: 'admin', permission: 'stock.manage' },
+    ])
     expect((await c.rpc('my_permissions')).data).toEqual([])
   })
 })

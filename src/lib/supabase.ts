@@ -21,3 +21,64 @@ export type Person = {
 export type Role = { key: string; name: string }
 export type Account = { person_id: string; email: string }
 export type Waiting = { user_id: string; name: string; email: string }
+
+export type Category = { key: string; name: string; unit: 'pieces' | 'grams'; low_at: number | null }
+export type ProductType = { key: string; name: string }
+export type Item = {
+  id: string
+  category_key: string
+  type_key: string | null
+  name: string
+  theme: string
+  color: string
+  bud_color: string
+  switch_color: string
+  brand: string
+  material: string
+  swatch: string | null
+  bud_swatch: string | null
+  full_amount: number | null
+  low_at: number | null
+}
+export type Holder = {
+  id: string
+  kind: 'person' | 'place' | 'outside'
+  key: string | null
+  name: string
+  person_id: string | null
+  can_give: boolean
+  can_receive: boolean
+  active: boolean
+}
+export type Holding = { item_id: string; holder_id: string; quantity: number }
+export type Movement = {
+  id: number
+  logged_at: string
+  quantity: number
+  note: string
+  reverses: number | null
+  reversed: boolean
+  logged_by: string
+  logged_by_name: string
+  item_id: string
+  item_name: string
+  theme: string
+  type_key: string | null
+  category_key: string
+  unit: Category['unit']
+  from_name: string
+  to_name: string
+}
+
+/** Reads a whole table. Supabase returns at most 1,000 rows at a time and doesn't say when it stops. */
+export async function readAll<T>(table: string, columns: string, orderBy: string[]): Promise<T[]> {
+  const rows: T[] = []
+  for (;;) {
+    let query = supabase.from(table).select(columns)
+    for (const column of orderBy) query = query.order(column)
+    const { data, error } = await query.range(rows.length, rows.length + 999).returns<T[]>()
+    if (error) throw error
+    rows.push(...(data as T[]))
+    if ((data as T[]).length < 1000) return rows
+  }
+}

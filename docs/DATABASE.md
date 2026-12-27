@@ -7,6 +7,11 @@
 | `people` | Name, role, skills, equipment, active or not, date added, link to a login | A person has their own ID, separate from their login. History keeps their name even if the login is removed. |
 | `roles` | Admin, volunteer | A new role is a new row, not a code change. |
 | `role_permissions` | What each role may do | Security rules ask "may this person manage people?", never "is this an admin?". A team lead later needs only new rows. |
+| `categories` | Flowers, buds, switches, filament, finished, supplies | A new kind of stock is a new row. It also says whether to count pieces or grams. |
+| `product_types` | Clicker, spinner | Keeps parts that can't be mixed apart. |
+| `items` | Each thing we count: color, theme, type, brand, full amount, low level | One row per thing. A filament spool is its own item. |
+| `holders` | Every person, plus "outside" ones such as New stock, Used, Donated and Lost | Each movement has a from and a to. A place such as Storage can be added as a row. |
+| `movements` | The log: item, quantity, from, to, who logged it, when, note | The only record of stock. Counts are added up from it. |
 
 Emails and passwords are not in these tables. Supabase's login system holds them.
 
@@ -15,6 +20,19 @@ Emails and passwords are not in these tables. Supabase's login system holds them
 Anyone can make an account on the site, but it has no row in `people`, so every rule treats it like a
 stranger. An admin approves it with `approve_person()`, which adds the row, or removes it with
 `reject_person()`. Emails aren't checked, so admins should ask the person before approving.
+
+## How counts work
+
+Like a bank statement: no count is stored anywhere. What someone has is everything that came to them minus
+everything that left. The `holdings` view adds that up each time.
+
+- **Nobody goes below zero.** The database checks each new row. Two people changing the same item take turns,
+  so they can't both spend the last ten.
+- **The log is permanent.** Changing or deleting a row is refused, even from the Supabase dashboard. Undo adds
+  an opposite row, and works once.
+- **"Fix a count" doesn't change a count.** It logs the difference between the log and what someone counted.
+
+The app writes to the log only through `log_movement()`, `set_count()`, `reverse_movement()` and `add_item()`.
 
 ## Who can do what
 
@@ -27,6 +45,11 @@ The database checks every request itself. Hiding a button in the app is only a c
 | Edit people, change roles, deactivate | No | No | Yes |
 | Approve or remove a waiting account | No | No | Yes |
 | Give someone a temporary password | No | No | Yes, through the `reset-password` function |
+| See stock and history | No | Yes | Yes |
+| Add stock, take it out, fix counts, add and edit items | No | No | Yes |
+| Lower the amount left on filament they hold | No | Yes | Yes |
+| Undo a log entry | No | Only their own | Yes |
+| Write to the log directly | No | No | No |
 | Add or delete rows in `people` directly | No | No | No |
 | Change what a role may do | No | No | No, only by a migration |
 
@@ -38,3 +61,9 @@ The database also refuses to demote or deactivate the last admin who has signed 
 
 Every change is a new file in `supabase/migrations`. Never edit a file that has already gone live.
 New tables start with no access, and a test fails if one is missing row-level security.
+
+## Backups
+
+The free Supabase plan makes none. An admin should press **Download backup** at the bottom of Inventory about
+once a week and keep both files somewhere private. The "everything" file holds every table above, without emails
+or passwords. There is no restore button: a developer would load the file into a new project.

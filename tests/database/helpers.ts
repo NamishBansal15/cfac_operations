@@ -29,7 +29,12 @@ export async function sql<T extends pg.QueryResultRow>(query: string, values: un
 }
 
 export async function emptyDatabase() {
-  await sql('truncate public.people; delete from auth.users;')
+  // "replica" skips triggers, which is the only way to empty a log that refuses to be emptied.
+  await sql(`set session_replication_role = replica;
+    delete from public.movements; delete from public.items;
+    delete from public.holders where kind <> 'outside'; delete from public.people;
+    set session_replication_role = origin;
+    delete from auth.users;`)
 }
 
 export type Member = { id: string; email: string; client: SupabaseClient }
@@ -54,3 +59,10 @@ export async function member(name: string, role: string | null, active = true): 
 }
 
 export const person = async (id: string) => (await sql('select * from public.people where id = $1', [id]))[0]
+
+/** A person's or an outside holder's ID, such as "delivery" or "used". */
+export const holderOf = async (who: Member | string) =>
+  (await sql<{ id: string }>(
+    typeof who === 'string' ? 'select id from public.holders where key = $1' : 'select id from public.holders where person_id = $1',
+    [typeof who === 'string' ? who : who.id],
+  ))[0]!.id

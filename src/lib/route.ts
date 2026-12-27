@@ -3,11 +3,11 @@ import { useSyncExternalStore } from 'react'
 // Pages are addressed after a "#", such as /cfac_operations/#/people. GitHub Pages never sees that
 // part, so refreshing or sharing a link to an inner page can't cause a 404.
 
-export type Route = { path: string }
+export type Route = { path: string; params: URLSearchParams }
 
 export function parseHash(hash: string): Route {
-  const path = hash.replace(/^#/, '').split('?')[0]!
-  return { path: '/' + path.replace(/^\/+|\/+$/g, '') }
+  const [path = '', query = ''] = hash.replace(/^#/, '').split('?')
+  return { path: '/' + path.replace(/^\/+|\/+$/g, ''), params: new URLSearchParams(query) }
 }
 
 const subscribe = (changed: () => void) => {

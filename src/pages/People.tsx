@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { PersonFlower } from '../Flower.tsx'
 import { PERSON_COLUMNS, useMe } from '../lib/me.ts'
 import { supabase, type Account, type Person, type Waiting } from '../lib/supabase.ts'
 import { friendlyError, splitList } from '../lib/text.ts'
+import { Dialog, useToast } from '../parts.tsx'
 import { FormError, useSubmit } from './SignedOut.tsx'
 
 type Row = Person & { account?: Account }
@@ -14,7 +15,7 @@ export function People() {
   const [waiting, setWaiting] = useState<Waiting[]>([])
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<Row | Waiting>()
-  const [message, setMessage] = useState('')
+  const [toast, setMessage] = useToast()
 
   const load = useCallback(async () => {
     const [list, accounts, asking] = await Promise.all([
@@ -30,12 +31,6 @@ export function People() {
     setPeople(list.data.map((p) => ({ ...p, account: byPerson.get(p.id) })))
   }, [manage])
   useEffect(() => void load(), [load])
-
-  useEffect(() => {
-    if (!message) return
-    const timer = setTimeout(() => setMessage(''), 5000)
-    return () => clearTimeout(timer)
-  }, [message])
 
   const done = (text: string) => {
     setOpen(undefined)
@@ -86,7 +81,7 @@ export function People() {
       ) : null)}
       {open && !('id' in open) && <ReviewDialog waiting={open} onClose={() => setOpen(undefined)} onDone={done} />}
       {open && 'id' in open && <EditDialog person={open} skills={skills} onClose={() => setOpen(undefined)} onDone={done} />}
-      <div className="toast" role="status">{message}</div>
+      {toast}
     </>
   )
 }
@@ -105,19 +100,6 @@ function PersonRow({ person, manage, onEdit }: { person: Row; manage: boolean; o
         <button className="btn alt" onClick={onEdit} aria-label={`Edit ${person.name}`}>Edit</button>
       )}
     </li>
-  )
-}
-
-function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal()
-  }, [])
-  return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="dialog-title">
-      <h2 id="dialog-title">{title}</h2>
-      {children}
-    </dialog>
   )
 }
 

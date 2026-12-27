@@ -61,9 +61,11 @@ A finished clicker is **1 flower + 1 bud**. There are two types, each with its o
 | Switches | pieces | color: blue (tactile), red (silent), brown (silent) |
 | Finished clickers | pieces | type, flower color, bud color |
 
-Admins can add items and categories. Each item can have a low-stock level.
+Admins can add items and categories. Each item can have a low-stock level: 10 or fewer for flowers, buds and switches unless changed, and 20% of a full spool for filament. Each spool is its own item, with a total and an amount left.
 
-A holder is a person or a place such as Storage. Stock always belongs to a holder.
+Winter and Fall themed flowers and buds are spinner parts, except the tan clicker flower.
+
+A holder is a person or a place such as Storage. Stock always belongs to a holder. Today all stock is with people, so there are no places yet.
 
 ## Orders
 
@@ -114,6 +116,9 @@ Planner rules:
 | Log for someone else | Yes | No |
 | Receive deliveries, record donations, sales and losses | Yes | No |
 | Correct counts, edit items and recipes | Yes | No |
+| Update the amount left on filament they hold (down only) | Yes | Yes |
+| Undo a log entry | Any | Only their own |
+| Download a backup | Yes | No |
 | Add and edit orders | Yes | No |
 | Run the planner, approve and assign tasks | Yes | No |
 | See own tasks, mark them done or decline them | Yes | Yes |
@@ -132,7 +137,7 @@ Planner rules:
 - Matches the info packet: petal pink `#ffc2c2`, cream `#f8f3e3`, gold `#f4a00e`, ink `#121010`. Buttons are plum `#6d5088`.
 - Cinzel for headings, Forum for everything else. Both are stored in `public/fonts`.
 - Working pages are white, with pink in the header. Section headings have a line beside them.
-- Flower colors are named Sky (blue), Orchid (purple) and Rose (pink).
+- Flower colors are called Blue, Purple and Pink.
 
 ## Build stages
 

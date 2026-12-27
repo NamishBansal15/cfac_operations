@@ -26,3 +26,33 @@ export function PersonFlower({ id, name }: { id: string; name: string }) {
     </span>
   )
 }
+
+/** A small picture of an item in its own color. */
+export function ItemIcon({ category, swatch, bud }: { category: string; swatch: string | null; bud?: string | null }) {
+  const color = swatch ?? '#e4dfd2'
+  const line = { stroke: '#121010', strokeOpacity: 0.35, strokeWidth: 4 }
+  if (category === 'flowers' || category === 'finished') {
+    return (
+      <svg className="icon" viewBox={BOX} aria-hidden="true">
+        <path d={PETALS} fill={color} {...line} />
+        {category === 'finished' && <path d={CENTER} fill={bud ?? '#f4a00e'} {...line} />}
+      </svg>
+    )
+  }
+  return (
+    <svg className="icon" viewBox="0 0 100 100" aria-hidden="true">
+      {category === 'buds' ? <circle cx="50" cy="50" r="32" fill={color} {...line} />
+        : category === 'switches' ? (
+          <>
+            <rect x="18" y="20" width="64" height="60" rx="8" fill="#3b3638" />
+            <path d="M42 30h16v12h12v16H58v12H42V58H30V42h12z" fill={color} />
+          </>
+        ) : category === 'filament' ? (
+          <>
+            <circle cx="50" cy="50" r="28" fill="none" stroke="#121010" strokeOpacity=".35" strokeWidth="26" />
+            <circle cx="50" cy="50" r="28" fill="none" stroke={color} strokeWidth="21" />
+          </>
+        ) : <rect x="22" y="22" width="56" height="56" rx="10" fill={color} {...line} />}
+    </svg>
+  )
+}

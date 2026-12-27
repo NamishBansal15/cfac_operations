@@ -3,11 +3,17 @@ import { MeContext, useLogin } from './lib/me.ts'
 import { useRoute } from './lib/route.ts'
 import { supabase } from './lib/supabase.ts'
 import { Account } from './pages/Account.tsx'
+import { History } from './pages/History.tsx'
+import { Inventory } from './pages/Inventory.tsx'
 import { People } from './pages/People.tsx'
 import { Cover, SignIn, SignUp } from './pages/SignedOut.tsx'
 
 // Later stages add their page here.
-const PAGES = [{ path: '/people', name: 'People', Page: People }]
+const PAGES = [
+  { path: '/inventory', name: 'Inventory', Page: Inventory },
+  { path: '/people', name: 'People', Page: People },
+  { path: '/history', name: 'History', Page: History },
+]
 
 export function App() {
   const route = useRoute()
