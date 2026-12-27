@@ -91,17 +91,19 @@ export function Inventory() {
       )}
       {data && rows.length > 0 && (
         <>
-          <div className="sum">
-            {data.categories.slice(0, 3).map((c) => (
-              <div key={c.key}><b className="num">{total(c.key).toLocaleString('en-US')}</b>{c.name}</div>
-            ))}
+          <div className="top">
+            <div className="sum">
+              {data.categories.slice(0, 3).map((c) => (
+                <div key={c.key}><b className="num">{total(c.key).toLocaleString('en-US')}</b>{c.name}</div>
+              ))}
+            </div>
+            {low.length > 0 && (
+              <p className="low">
+                Running low: {low.slice(0, 3).map((r) => `${fullName(r)}, ${amount(r.total, r.category.unit)} left`).join('; ')}
+                {low.length > 3 && `; and ${low.length - 3} more`}
+              </p>
+            )}
           </div>
-          {low.length > 0 && (
-            <p className="low">
-              Running low: {low.slice(0, 3).map((r) => `${fullName(r)}, ${amount(r.total, r.category.unit)} left`).join('; ')}
-              {low.length > 3 && `; and ${low.length - 3} more`}
-            </p>
-          )}
           <div className="chips">
             {chips.map(([key, name]) => (
               <button key={key} className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>{name}</button>
@@ -113,7 +115,9 @@ export function Inventory() {
             return list.length === 0 ? null : (
               <section key={c.key}>
                 <h2>{c.name}</h2>
-                {list.map((r) => <ItemRow key={r.id} row={r} onOpen={() => setOpenId(r.id)} />)}
+                <div className="list">
+                  {list.map((r) => <ItemRow key={r.id} row={r} onOpen={() => setOpenId(r.id)} />)}
+                </div>
               </section>
             )
           })}

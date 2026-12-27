@@ -26,6 +26,8 @@ export function ItemForm({ item, items, categories, types, holders, onClose, onD
   const [type, setType] = useState(item?.type_key ?? types[0]?.key ?? '')
   const category = categories.find((c) => c.key === key)
   const filament = category?.unit === 'grams'
+  // Flowers and buds all share one low level, so there's nothing to choose.
+  const fixedLow = key === 'flowers' || key === 'buds'
   const typed = ['flowers', 'buds', 'finished'].includes(key)
   const colored = typed || key === 'switches'
   const known = (field: 'brand' | 'material' | 'theme', first: string[]) =>
@@ -54,7 +56,7 @@ export function ItemForm({ item, items, categories, types, holders, onClose, onD
       brand: text('brand'),
       material: text('material'),
       full_amount: filament ? full : null,
-      low_at: filament ? lowFilament(full!) : number('low_at'),
+      low_at: filament ? lowFilament(full!) : fixedLow ? category!.low_at : number('low_at'),
     }
     if (item) {
       const { data, error } = await supabase.from('items').update(details).eq('id', item.id).select('id')
@@ -119,11 +121,11 @@ export function ItemForm({ item, items, categories, types, holders, onClose, onD
         ) : (
           <>
             {!item && <label>How many are there?<input name="amount" type="number" inputMode="numeric" min="0" max="100000" step="1" defaultValue="0" required /></label>}
-            <label>
+            {!fixedLow && <label>
               Low when there are this many or fewer
               <input key={key} name="low_at" type="number" inputMode="numeric" min="0" max="100000" step="1" placeholder="No warning"
                 defaultValue={(item ? item.low_at : category?.low_at) ?? ''} />
-            </label>
+            </label>}
           </>
         )}
         {!item && <PersonSelect label="Who has it?" holders={people} value={people.find((h) => h.person_id === me.person.id)?.id} />}

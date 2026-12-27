@@ -55,7 +55,7 @@ export function People() {
       {waiting.length > 0 && (
         <section>
           <h2>Waiting for approval</h2>
-          <ul>
+          <ul className="list">
             {waiting.map((w) => (
               <li className="row" key={w.user_id}>
                 <PersonFlower id={w.user_id} name={w.name || w.email} />
@@ -72,7 +72,7 @@ export function People() {
       {groups.map(({ title, rows }) => rows?.length ? (
         <section key={title}>
           <h2>{title}</h2>
-          <ul>
+          <ul className="list">
             {rows.map((p) => (
               <PersonRow key={p.id} person={p} manage={manage} onEdit={() => setOpen(p)} />
             ))}

@@ -61,7 +61,7 @@ A finished clicker is **1 flower + 1 bud**. There are two types, each with its o
 | Switches | pieces | color: blue (tactile), red (silent), brown (silent) |
 | Finished clickers | pieces | type, flower color, bud color |
 
-Admins can add items and categories. Each item can have a low-stock level: 10 or fewer for flowers, buds and switches unless changed, and 20% of a full spool for filament. Each spool is its own item, with a total and an amount left.
+Admins can add items and categories. Each item can have a low-stock level: always 10 or fewer for flowers and buds, 10 or fewer for switches unless changed, and 20% of a full spool for filament. Each spool is its own item, with a total and an amount left.
 
 Winter and Fall themed flowers and buds are spinner parts, except the tan clicker flower.
 
@@ -137,6 +137,8 @@ Planner rules:
 - Matches the info packet: petal pink `#ffc2c2`, cream `#f8f3e3`, gold `#f4a00e`, ink `#121010`. Buttons are plum `#6d5088`.
 - Cinzel for headings, Forum for everything else. Both are stored in `public/fonts`.
 - Working pages are white, with pink in the header. Section headings have a line beside them.
+- Dark mode follows the device unless someone picks Light or Dark on their account page. Use the color variables in `styles.css`, never fixed colors, and check new screens in both.
+- On computers, pages use up to 1,320 px, with items in columns.
 - Flower colors are called Blue, Purple and Pink.
 
 ## Build stages

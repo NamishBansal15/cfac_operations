@@ -96,7 +96,7 @@ export function History() {
       {failed && <p className="err" role="alert">Can’t load the history. <button className="link" onClick={() => setRound(round + 1)}>Try again</button></p>}
       {!rows && !failed && <p className="soft" role="status">Loading…</p>}
       {rows?.length === 0 && <p className="note">Nothing found.</p>}
-      <ul>
+      <ul className="logs">
         {rows?.map((m) => <Entry key={m.id} m={m} onUndo={() => undo(m)} />)}
       </ul>
       {more && <p className="foot"><button className="btn alt" disabled={busy} onClick={() => void showMore()}>{busy ? 'Loading…' : 'Show more'}</button></p>}
@@ -113,13 +113,14 @@ function Entry({ m, onUndo }: { m: Movement; onUndo: () => Promise<void> }) {
   return (
     <li className="row log">
       <div className="grow">
+        <div>
         <span className={m.reversed ? 'gone' : undefined}>
           <span className="name">{amount(m.quantity, m.unit)} {m.item_name}</span>
         </span>
         {(m.reversed || m.reverses) && <span className="tag">{m.reverses ? 'Undo' : 'Undone'}</span>}
         <small>{[m.theme, m.type_key, m.category_key === 'filament' ? '' : m.category_key.startsWith('c_') ? '' : m.category_key].filter(Boolean).join(' ')}</small>
-        <div>{m.from_name} → {m.to_name}</div>
-        {m.note && <div>“{m.note}”</div>}
+        </div>
+        <div>{m.from_name} → {m.to_name}{m.note && <div>“{m.note}”</div>}</div>
         <small>{when.format(new Date(m.logged_at))}, by {m.logged_by_name}</small>
       </div>
       {canUndo && (asking
