@@ -139,6 +139,8 @@ Planner rules:
 - Working pages are white, with pink in the header. Section headings have a line beside them.
 - Dark mode follows the device unless someone picks Light or Dark on their account page. Use the color variables in `styles.css`, never fixed colors, and check new screens in both.
 - On computers, pages use up to 1,320 px, with items in columns.
+- Spinner parts are drawn with a circle in the middle. Clicker parts are plain.
+- Lists filter by category, type, theme, color, person and search, all at once. Filters live in the page address (`src/filters.tsx`).
 - Flower colors are called Blue, Purple and Pink.
 
 ## Build stages

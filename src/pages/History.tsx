@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChipFilter, ChoiceFilter, DateFilter, SearchFilter, useFilters } from '../filters.tsx'
+import { REGULAR, startOfDay } from '../lib/filter.ts'
 import { useMe } from '../lib/me.ts'
-import { useRoute } from '../lib/route.ts'
-import { supabase, type Category, type Holder, type Movement } from '../lib/supabase.ts'
+import { supabase, type Category, type Holder, type Movement, type ProductType } from '../lib/supabase.ts'
 import { amount, stockError } from '../lib/text.ts'
 import { useToast } from '../parts.tsx'
 
 const PAGE = 30
 const when = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 
+type Lists = { categories: Category[]; holders: Holder[]; types: ProductType[]; themes: string[] }
+
 export function History() {
-  const item = useRoute().params.get('item')
-  const [typed, setTyped] = useState('')
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('')
-  const [holder, setHolder] = useState('')
-  const [lists, setLists] = useState<{ categories: Category[]; holders: Holder[] }>({ categories: [], holders: [] })
+  const filters = useFilters()
+  const query = filters.params.toString()
+  const item = filters.params.get('item')
+  const [lists, setLists] = useState<Lists>({ categories: [], holders: [], types: [], themes: [] })
   const [rows, setRows] = useState<Movement[]>()
   const [more, setMore] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -25,23 +26,31 @@ export function History() {
     void Promise.all([
       supabase.from('categories').select('key, name, unit, low_at').order('sort').returns<Category[]>(),
       supabase.from('holder_list').select('*').order('kind', { ascending: false }).order('name').returns<Holder[]>(),
-    ]).then(([categories, holders]) => setLists({ categories: categories.data ?? [], holders: holders.data ?? [] }))
+      supabase.from('product_types').select('key, name').order('name').returns<ProductType[]>(),
+      supabase.from('items').select('theme').neq('theme', '').order('theme').returns<{ theme: string }[]>(),
+    ]).then(([categories, holders, types, items]) => setLists({
+      categories: categories.data ?? [], holders: holders.data ?? [], types: types.data ?? [],
+      themes: [...new Set(items.data?.map((i) => i.theme))],
+    }))
   }, [])
-  useEffect(() => {
-    const timer = setTimeout(() => setSearch(typed.trim()), 300)
-    return () => clearTimeout(timer)
-  }, [typed])
-
   const read = async (before?: number) => {
-    let query = supabase.from('history').select('*').order('id', { ascending: false }).limit(PAGE + 1)
-    if (before) query = query.lt('id', before)
-    if (item) query = query.eq('item_id', item)
-    if (category) query = query.eq('category_key', category)
-    if (holder) query = query.or(`from_holder.eq.${holder},to_holder.eq.${holder}`)
-    for (const word of search.split(/\s+/).filter(Boolean)) {
-      query = query.ilike('search_text', `%${word.replace(/[\\%_]/g, '\\$&')}%`)
+    const get = (name: string) => filters.params.get(name)
+    const [category, type, theme, who] = [get('category'), get('type'), get('theme'), get('who')]
+    const from = startOfDay(get('from') ?? '')
+    const until = startOfDay(get('to') ?? '', 1)
+    let rows = supabase.from('history').select('*').order('id', { ascending: false }).limit(PAGE + 1)
+    if (before) rows = rows.lt('id', before)
+    if (item) rows = rows.eq('item_id', item)
+    if (category) rows = rows.eq('category_key', category)
+    if (type) rows = rows.eq('type_key', type)
+    if (theme) rows = theme === REGULAR ? rows.eq('theme', '').not('type_key', 'is', null) : rows.eq('theme', theme)
+    if (who) rows = rows.or(`from_holder.eq.${who},to_holder.eq.${who}`)
+    if (from) rows = rows.gte('logged_at', from)
+    if (until) rows = rows.lt('logged_at', until)
+    for (const word of (get('q') ?? '').split(/\s+/).filter(Boolean)) {
+      rows = rows.ilike('search_text', `%${word.replace(/[\\%_]/g, '\\$&')}%`)
     }
-    const { data, error } = await query.returns<Movement[]>()
+    const { data, error } = await rows.returns<Movement[]>()
     return error ? null : (data as Movement[])
   }
 
@@ -55,7 +64,7 @@ export function History() {
       setRows(found.slice(0, PAGE))
     })
     return () => { current = false }
-  }, [item, category, holder, search, round])
+  }, [query, round])
 
   const latest = useRef(rows)
   latest.current = rows
@@ -82,21 +91,22 @@ export function History() {
       <h1>History</h1>
       <p className="soft">Every change, newest first. Nothing here can be edited or deleted.</p>
       <div className="filters">
-        <input type="search" aria-label="Search history" placeholder="Search" value={typed} onChange={(e) => setTyped(e.target.value)} />
-        <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="">Everything</option>
-          {lists.categories.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
-        </select>
-        <select aria-label="To or from" value={holder} onChange={(e) => setHolder(e.target.value)}>
-          <option value="">Anyone</option>
-          {lists.holders.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-        </select>
+        <SearchFilter filters={filters} label="Search history" />
+        <ChoiceFilter filters={filters} name="category" label="Category" all="All categories" options={lists.categories.map((c) => [c.key, c.name])} />
+        <ChoiceFilter filters={filters} name="theme" label="Theme" all="All themes" options={[[REGULAR, 'Regular'], ...lists.themes.map((t): [string, string] => [t, t])]} />
+        <ChoiceFilter filters={filters} name="who" label="To or from" all="To or from anyone" options={lists.holders.map((h) => [h.id, h.name])} />
+        <DateFilter filters={filters} name="from" label="From" />
+        <DateFilter filters={filters} name="to" label="Until" />
       </div>
-      {item && <p className="note">Showing one item{rows?.[0] && <>: {rows[0].item_name}</>}. <a href="#/history">Show everything</a></p>}
+      <div className="chips">
+        {lists.types.map((t) => <ChipFilter key={t.key} filters={filters} name="type" value={t.key}>{`${t.name} only`}</ChipFilter>)}
+        {filters.any && <button className="link" onClick={filters.clear}>Clear filters</button>}
+      </div>
+      {item && <p className="note">Showing one item{rows?.[0] && <>: {rows[0].item_name}</>}.</p>}
       {failed && <p className="err" role="alert">Can’t load the history. <button className="link" onClick={() => setRound(round + 1)}>Try again</button></p>}
       {!rows && !failed && <p className="soft" role="status">Loading…</p>}
       {rows?.length === 0 && <p className="note">Nothing found.</p>}
-      <ul className="logs">
+      <ul className={rows?.length ? 'logs' : undefined}>
         {rows?.map((m) => <Entry key={m.id} m={m} onUndo={() => undo(m)} />)}
       </ul>
       {more && <p className="foot"><button className="btn alt" disabled={busy} onClick={() => void showMore()}>{busy ? 'Loading…' : 'Show more'}</button></p>}

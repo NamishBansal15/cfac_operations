@@ -27,21 +27,28 @@ export function PersonFlower({ id, name }: { id: string; name: string }) {
   )
 }
 
-/** A small picture of an item in its own color. */
-export function ItemIcon({ category, swatch, bud }: { category: string; swatch: string | null; bud?: string | null }) {
+/** A small picture of an item in its own color. Spinner parts have a circle in the middle. */
+export function ItemIcon({ category, type, swatch, bud }: { category: string; type: string | null; swatch: string | null; bud?: string | null }) {
+  const spinner = type === 'spinner'
   const color = swatch ?? '#e4dfd2'
   const line = { stroke: 'currentColor', strokeOpacity: 0.35, strokeWidth: 4 }
   if (category === 'flowers' || category === 'finished') {
     return (
       <svg className="icon" viewBox={BOX} aria-hidden="true">
         <path d={PETALS} fill={color} {...line} />
+        {spinner && <circle cx="271" cy="278" r="50" fill="#fff" fillOpacity=".6" stroke="#121010" strokeOpacity=".6" strokeWidth="7" />}
         {category === 'finished' && <path d={CENTER} fill={bud ?? '#f4a00e'} {...line} />}
       </svg>
     )
   }
   return (
     <svg className="icon" viewBox="0 0 100 100" aria-hidden="true">
-      {category === 'buds' ? <circle cx="50" cy="50" r="32" fill={color} {...line} />
+      {category === 'buds' ? (
+        <>
+          <circle cx="50" cy="50" r="32" fill={color} {...line} />
+          {spinner && <circle cx="50" cy="50" r="15" fill="#fff" fillOpacity=".6" stroke="#121010" strokeOpacity=".6" strokeWidth="4" />}
+        </>
+      )
         : category === 'switches' ? (
           <>
             <rect x="18" y="20" width="64" height="60" rx="8" fill="#3b3638" {...line} />

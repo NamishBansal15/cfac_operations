@@ -112,8 +112,13 @@ button.row:hover .name { text-decoration: underline; }
 .color { display: grid; grid-template-columns: 1fr 64px; gap: 8px; }
 input[type='color'] { padding: 5px; }
 .foot { margin-top: 32px; text-align: center; }
-.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
-.filters :first-child { grid-column: 1 / -1; }
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 10px; align-items: end; }
+.filters .search, .filters [aria-label='To or from'] { grid-column: 1 / -1; }
+.filters select { text-overflow: ellipsis; }
+.filters .on { border-color: var(--plum-text); box-shadow: inset 0 0 0 1px var(--plum-text); }
+.date { gap: 0; font-size: 16px; }
+.date input { font-size: 18px; }
+.found { margin-top: 8px; }
 .log { align-items: start; border-bottom: 1px solid var(--thin); }
 .log .btn { padding: 6px 14px; min-height: 44px; }
 .gone { text-decoration: line-through; }
@@ -135,8 +140,9 @@ input[type='color'] { padding: 5px; }
   .top { display: flex; align-items: center; gap: 32px; margin: 20px 0; }
   .top .sum { flex: 0 0 380px; margin: 0; }
   .top .low { flex: 1; margin: 0; padding: 16px 20px; }
-  .filters { grid-template-columns: 2fr 1fr 1fr; }
-  .filters :first-child { grid-column: auto; }
+  .filters { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .filters .search { grid-column: span 2; }
+  .filters [aria-label='To or from'] { grid-column: auto; }
   .log { align-items: center; min-height: 69px; }
   .log .grow { display: grid; grid-template-columns: 1.2fr 1.3fr 1fr; gap: 24px; align-items: center; }
   .log .btn { min-width: 92px; }

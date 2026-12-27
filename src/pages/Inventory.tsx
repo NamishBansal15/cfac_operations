@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ItemIcon } from '../Flower.tsx'
+import { ChipFilter, ChoiceFilter, SearchFilter, useFilters } from '../filters.tsx'
 import { downloadCounts, downloadEverything } from '../lib/backup.ts'
+import { matches, REGULAR } from '../lib/filter.ts'
 import { useMe } from '../lib/me.ts'
 import { readAll, supabase, type Category, type Holder, type Holding, type Item, type ProductType } from '../lib/supabase.ts'
 import { amount, friendlyError, stockError } from '../lib/text.ts'
@@ -9,7 +11,7 @@ import { ItemForm, PersonSelect } from './ItemForm.tsx'
 import { FormError, useSubmit } from './SignedOut.tsx'
 
 type Held = { holder: Holder; quantity: number }
-type Row = Item & { category: Category; held: Held[]; total: number; low: boolean; about: string }
+type Row = Item & { category: Category; held: Held[]; total: number; low: boolean; about: string; words: string }
 type Data = { categories: Category[]; types: ProductType[]; holders: Holder[]; rows: Row[] }
 
 async function readInventory(): Promise<Data> {
@@ -34,9 +36,10 @@ async function readInventory(): Promise<Data> {
       item.bud_color && `${item.bud_color.toLowerCase()} bud`,
       item.switch_color && `${item.switch_color.toLowerCase()} switch`,
     ].filter(Boolean).join(' · ')
+    const category = categories.find((c) => c.key === item.category_key)!
     return {
-      ...item, held, total, about,
-      category: categories.find((c) => c.key === item.category_key)!,
+      ...item, held, total, about, category,
+      words: [item.name, about, category.name, item.color, item.brand, item.material, ...held.map((h) => h.holder.name)].join(' '),
       low: item.low_at !== null && total <= item.low_at,
     }
   }).sort((a, b) => categories.indexOf(a.category) - categories.indexOf(b.category))
@@ -49,7 +52,7 @@ export function Inventory() {
   const manage = useMe().can('stock.manage')
   const [data, setData] = useState<Data>()
   const [failed, setFailed] = useState(false)
-  const [filter, setFilter] = useState('')
+  const filters = useFilters()
   const [openId, setOpenId] = useState<string>()
   const [form, setForm] = useState<'add' | 'backup' | Row>()
   const [toast, say] = useToast()
@@ -75,8 +78,9 @@ export function Inventory() {
   const low = rows.filter((r) => r.low)
   const open = rows.find((r) => r.id === openId)
   const total = (key: string) => rows.filter((r) => r.category_key === key).reduce((sum, r) => sum + r.total, 0)
-  const shown = rows.filter((r) => !filter || (filter === 'low' ? r.low : r.category_key === filter))
-  const chips = [['', 'All'], ['low', 'Running low'], ...(data?.categories ?? []).map((c) => [c.key, c.name])] as [string, string][]
+  const shown = rows.filter((r) => matches(r, filters.params))
+  const choices = (values: string[]) => [...new Set(values.filter(Boolean))].sort().map((v): [string, string] => [v, v])
+  const having = new Map(rows.flatMap((r) => r.held).map((h) => [h.holder.id, h.holder.name]))
 
   return (
     <>
@@ -104,12 +108,25 @@ export function Inventory() {
               </p>
             )}
           </div>
-          <div className="chips">
-            {chips.map(([key, name]) => (
-              <button key={key} className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>{name}</button>
-            ))}
+          <div className="filters">
+            <SearchFilter filters={filters} label="Search inventory" />
+            <ChoiceFilter filters={filters} name="category" label="Category" all="All categories"
+              options={data.categories.map((c) => [c.key, c.name])} />
+            <ChoiceFilter filters={filters} name="theme" label="Theme" all="All themes"
+              options={[[REGULAR, 'Regular'], ...choices(rows.map((r) => r.theme))]} />
+            <ChoiceFilter filters={filters} name="color" label="Color" all="All colors" options={choices(rows.map((r) => r.color))} />
+            <ChoiceFilter filters={filters} name="who" label="Who has it" all="Anyone"
+              options={[...having].sort((a, b) => a[1].localeCompare(b[1]))} />
           </div>
-          {shown.length === 0 && <p className="note">Nothing here right now.</p>}
+          <div className="chips">
+            {data.types.map((t) => <ChipFilter key={t.key} filters={filters} name="type" value={t.key}>{`${t.name} only`}</ChipFilter>)}
+            <ChipFilter filters={filters} name="low" value="1">Low</ChipFilter>
+          </div>
+          {filters.any && (
+            <p className="found" role="status">
+              Showing {shown.length} of {rows.length} items. <button className="link" onClick={filters.clear}>Clear filters</button>
+            </p>
+          )}
           {data.categories.map((c) => {
             const list = shown.filter((r) => r.category_key === c.key)
             return list.length === 0 ? null : (
@@ -140,7 +157,7 @@ function ItemRow({ row, onOpen }: { row: Row; onOpen: () => void }) {
   const { unit } = row.category
   return (
     <button className="row" onClick={onOpen}>
-      <ItemIcon category={row.category_key} swatch={row.swatch} bud={row.bud_swatch} />
+      <ItemIcon category={row.category_key} type={row.type_key} swatch={row.swatch} bud={row.bud_swatch} />
       <span className="grow">
         <span className="name">{row.name}</span> {row.low && <span className="tag">Low</span>}
         {row.about && <small>{row.about}</small>}
