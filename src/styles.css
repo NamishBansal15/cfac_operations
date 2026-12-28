@@ -130,9 +130,9 @@ input[type='color'] { padding: 5px; }
 .narrow { max-width: 640px; }
 .logs { border-top: 1px solid var(--thin); }
 
-/* The logo's lettering is black, so in the dark it keeps its own pink circle. */
+/* Dark mode has its own logo, with cream lettering. */
+:root:not([data-theme='dark']) .on-dark, [data-theme='dark'] .on-light { display: none; }
 [data-theme='dark'] .cover { background: var(--page); }
-[data-theme='dark'] .cover img { padding: 14px; border-radius: 50%; background: #ffc2c2; }
 [data-theme='dark'] .cover .err { color: var(--red); }
 
 /* Computers and tablets */

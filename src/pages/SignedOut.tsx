@@ -5,7 +5,9 @@ import { friendlyError } from '../lib/text.ts'
 export function Cover({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="cover">
-      <img src={import.meta.env.BASE_URL + 'logo.svg'} alt="Clicks for a Cause, youth-founded 501(c)(3) nonprofit" width="290" height="297" />
+      {/* The styles show the one that suits the theme. */}
+      <img className="on-light" src={import.meta.env.BASE_URL + 'logo.svg'} alt="Clicks for a Cause, youth-founded 501(c)(3) nonprofit" width="290" height="297" />
+      <img className="on-dark" src={import.meta.env.BASE_URL + 'logo-dark.svg'} alt="Clicks for a Cause, youth-founded 501(c)(3) nonprofit" width="290" height="297" />
       <h1>{title}</h1>
       {children}
     </main>
