@@ -22,6 +22,8 @@ type Props = {
 /** Adds an item, or edits one if `item` is given. */
 export function ItemForm({ item, items, categories, types, holders, onClose, onDone }: Props) {
   const me = useMe()
+  // Volunteers can only add a spool they have themselves. The database checks this too.
+  const manage = me.can('stock.manage')
   const [key, setKey] = useState(item?.category_key ?? 'filament')
   const [type, setType] = useState(item?.type_key ?? types[0]?.key ?? '')
   const category = categories.find((c) => c.key === key)
@@ -32,7 +34,7 @@ export function ItemForm({ item, items, categories, types, holders, onClose, onD
   const colored = typed || key === 'switches'
   const known = (field: 'brand' | 'material' | 'theme', first: string[]) =>
     [...new Set([...first, ...items.map((i) => i[field]).filter(Boolean)])]
-  const people = holders.filter((h) => h.kind !== 'outside' && h.active)
+  const people = holders.filter((h) => (manage ? h.kind !== 'outside' && h.active : h.person_id === me.person.id))
 
   const { busy, error, onSubmit } = useSubmit(async (form) => {
     const text = (name: string) => String(form.get(name) ?? '').trim()
@@ -74,9 +76,9 @@ export function ItemForm({ item, items, categories, types, holders, onClose, onD
   })
 
   return (
-    <Dialog title={item ? `Edit ${item.name}` : 'Add an item'} onClose={onClose}>
+    <Dialog title={item ? `Edit ${item.name}` : manage ? 'Add an item' : 'Add filament'} onClose={onClose}>
       <form onSubmit={onSubmit}>
-        {!item && (
+        {!item && manage && (
           <label>
             What is it?
             <select value={key} onChange={(e) => setKey(e.target.value)}>
@@ -116,7 +118,7 @@ export function ItemForm({ item, items, categories, types, holders, onClose, onD
         {filament ? (
           <div className="pair">
             <label>Total grams<input name="full_amount" type="number" inputMode="numeric" min="1" max="100000" step="1" defaultValue={item?.full_amount ?? 1000} required /></label>
-            {!item && <label>Grams left<input name="amount" type="number" inputMode="numeric" min="0" max="100000" step="1" required /></label>}
+            {!item && <label>Grams left<input name="amount" type="number" inputMode="numeric" min={manage ? 0 : 1} max="100000" step="1" required /></label>}
           </div>
         ) : (
           <>

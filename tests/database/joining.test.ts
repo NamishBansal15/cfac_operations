@@ -34,7 +34,7 @@ test('a new account sees and changes nothing until an admin approves it', async 
   expect(approved.error).toBeNull()
   expect(await person(approved.data)).toMatchObject({ name: 'Leo', role_key: 'volunteer', active: true })
   expect((await leo.client.from('people').select('name')).data).toHaveLength(3)
-  expect((await leo.client.rpc('my_permissions')).data).toEqual([])
+  expect((await leo.client.rpc('my_permissions')).data).toEqual(['stock.add'])
   expect((await admin.client.rpc('people_waiting')).data).toEqual([])
 })
 

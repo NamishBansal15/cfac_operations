@@ -81,6 +81,7 @@ export function ItemDialog({ row, data, onClose, onEdit, onDone }: DialogProps) 
   const { holders } = data
   const me = useMe()
   const manage = me.can('stock.manage')
+  const canAdd = manage || me.can('stock.add')
   const filament = row.category.unit === 'grams'
   const mine = row.held.find((h) => h.holder.person_id === me.person.id)
   const [mode, setMode] = useState<'look' | 'count' | 'add' | 'out' | 'give'>('look')
@@ -128,7 +129,7 @@ export function ItemDialog({ row, data, onClose, onEdit, onDone }: DialogProps) 
           <p>{fullName(row)}</p>
           <PersonSelect
             label={mode === 'add' ? 'Who has it now?' : mode === 'out' ? 'From' : 'Whose?'}
-            holders={mode === 'out' ? withStock : mode === 'add' ? people : countable}
+            holders={mode === 'out' ? withStock : mode === 'add' && manage ? people : countable}
             value={(mode === 'add' || mine || !withStock[0] ? myHolder : withStock[0]).id}
           />
           {mode === 'out' && (
@@ -167,7 +168,7 @@ export function ItemDialog({ row, data, onClose, onEdit, onDone }: DialogProps) 
       <div className="stack">
         {row.total > 0 && <button className="btn" onClick={() => setMode('give')}>Hand over</button>}
         {filament && (manage || mine) && <button className="btn alt" onClick={() => setMode('count')}>Update amount left</button>}
-        {manage && !filament && <button className="btn alt" onClick={() => setMode('add')}>Add stock</button>}
+        {canAdd && !filament && <button className="btn alt" onClick={() => setMode('add')}>Add stock</button>}
         {manage && row.total > 0 && <button className="btn alt" onClick={() => setMode('out')}>Take out</button>}
         {manage && !filament && <button className="btn alt" onClick={() => setMode('count')}>Fix a count</button>}
         {manage && onEdit && <button className="btn alt" onClick={onEdit}>Edit item</button>}

@@ -10,7 +10,8 @@ import { ItemForm } from './ItemForm.tsx'
 import { FormError, useSubmit } from './SignedOut.tsx'
 
 export function Inventory() {
-  const manage = useMe().can('stock.manage')
+  const { can } = useMe()
+  const manage = can('stock.manage')
   const { data, failed, load } = useInventory()
   const filters = useFilters()
   const [openId, setOpenId] = useState<string>()
@@ -32,7 +33,9 @@ export function Inventory() {
     <>
       <div className="title">
         <h1>Inventory</h1>
-        {manage && data && <button className="btn" onClick={() => setForm('add')}>Add item</button>}
+        {data && (manage || can('stock.add')) && (
+          <button className="btn" onClick={() => setForm('add')}>{manage ? 'Add item' : 'Add filament'}</button>
+        )}
       </div>
       {failed && <p className="err" role="alert">Can’t load the inventory. <button className="link" onClick={() => void load()}>Try again</button></p>}
       {!data && !failed && <p className="soft" role="status">Loading…</p>}

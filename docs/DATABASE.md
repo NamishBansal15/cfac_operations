@@ -54,7 +54,8 @@ The database checks every request itself. Hiding a button in the app is only a c
 | Approve or remove a waiting account | No | No | Yes |
 | Give someone a temporary password | No | No | Yes, through the `reset-password` function |
 | See stock and history | No | Yes | Yes |
-| Add stock, take it out, fix counts, add and edit items | No | No | Yes |
+| Add new stock, including filament spools | No | Only to themselves | Yes, to anyone |
+| Take stock out, fix counts, add and edit other items | No | No | Yes |
 | Lower the amount left on filament they hold | No | Yes | Yes |
 | Hand over things to or from themselves | No | Yes | Yes |
 | Log a hand-over between two other people | No | No | Yes |

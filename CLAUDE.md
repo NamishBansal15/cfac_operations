@@ -114,7 +114,8 @@ Planner rules:
 | Log a move to or from themselves | Yes | Yes |
 | Log a batch they made from materials they hold | Yes | Yes |
 | Log for someone else | Yes | No |
-| Receive deliveries, record donations, sales and losses | Yes | No |
+| Add new stock, including filament spools | For anyone | Only to themselves |
+| Record donations, sales and losses | Yes | No |
 | Correct counts, edit items and recipes | Yes | No |
 | Update the amount left on filament they hold (down only) | Yes | Yes |
 | Undo a log entry | Any | Only their own |

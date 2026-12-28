@@ -166,12 +166,49 @@ describe('items', () => {
 })
 
 describe('access', () => {
-  test('a volunteer sees stock but cannot change it', async () => {
+  test('a volunteer adds new stock to themselves, and undoes their own mistakes', async () => {
+    const { data: id, error } = await log(vera.client, flower, 7, delivery, V)
+    expect(error).toBeNull()
+    expect(await held(flower, V)).toBe(7)
+    expect((await vera.client.rpc('reverse_movement', { movement: id })).error).toBeNull()
+    expect(await held(flower, V)).toBe(0)
+  })
+
+  test('a volunteer cannot add stock to others or log it any other way', async () => {
+    const before = await rows()
+    for (const receiver of [A, O]) expect((await log(vera.client, flower, 1, delivery, receiver)).error?.message).toBe('NOT_ALLOWED')
+    for (const key of ['start', 'correction']) {
+      expect((await log(vera.client, flower, 1, await holderOf(key), V)).error?.message).toBe('NOT_ALLOWED')
+    }
+    for (const key of ['donated', 'lost', 'correction']) {
+      expect((await log(vera.client, spool, 1, V, await holderOf(key))).error?.message).toBe('NOT_ALLOWED')
+    }
+    expect(await rows()).toBe(before)
+  })
+
+  test('a volunteer adds a spool they have, but no other new items', async () => {
+    const full = { category_key: 'filament', name: 'Test PETG Red', brand: 'Test', material: 'PETG', color: 'Red', full_amount: 1000 }
+    const addAs = (details: object, holder: string | null, amount: number | null) =>
+      vera.client.rpc('add_item', { details, holder, amount })
+    const r = await addAs(full, V, 900)
+    expect(r.error).toBeNull()
+    expect(await held(r.data, V)).toBe(900)
+    const items = async () => (await sql<{ n: number }>('select count(*)::int n from items'))[0]!.n
+    const before = await items()
+    for (const [details, holder, amount] of [
+      [full, O, 900], [full, null, null], [full, V, 0],
+      [{ category_key: 'buds', name: 'X' }, V, 5], [{ new_category: 'Filament', name: 'X' }, V, 5], [{ ...full, new_category: 'Mine' }, V, 5],
+    ] as [object, string | null, number | null][]) {
+      expect((await addAs(details, holder, amount)).error?.message).toBe('NOT_ALLOWED')
+    }
+    expect(await items()).toBe(before)
+  })
+
+  test('a volunteer sees stock but cannot change the rest', async () => {
     const c = vera.client
     expect((await c.from('holdings').select('*')).data).toHaveLength(2)
     expect((await c.from('items').select('id')).data).toHaveLength(2)
     expect((await log(c, flower, 1, A, V)).error?.message).toBe('NOT_ALLOWED')
-    expect((await log(c, flower, 1, delivery, V)).error?.message).toBe('NOT_ALLOWED')
     expect((await c.rpc('add_item', { details: { category_key: 'buds', name: 'X' } })).error?.message).toBe('NOT_ALLOWED')
     const [first] = await sql<{ id: string }>('select min(id) id from movements')
     expect((await c.rpc('reverse_movement', { movement: first!.id })).error?.message).toBe('NOT_ALLOWED')
