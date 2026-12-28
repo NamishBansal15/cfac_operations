@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { ItemIcon } from './Flower.tsx'
-import { fullName, heldBy, type Data, type Row } from './lib/inventory.ts'
+import { fullName, heldBy, type Data } from './lib/inventory.ts'
 import { useMe } from './lib/me.ts'
 import { supabase } from './lib/supabase.ts'
 import { amount, counted, stockError } from './lib/text.ts'
 import { FormError, useSubmit } from './pages/SignedOut.tsx'
 import { Dialog } from './parts.tsx'
+import { asThings, pickedFrom, PickList, type Chosen } from './PickList.tsx'
 
 type Props = {
   data: Data
@@ -14,19 +14,20 @@ type Props = {
   to: string
   /** An item to show first, when this was opened from that item. */
   item?: string
+  /** Starts with a choice between giving and getting. */
+  bothWays?: boolean
   onClose: () => void
   onDone: (message: string) => void
 }
 
 /** Moves things from one person to another. */
-export function HandOver({ data, from: firstFrom, to: firstTo, item, onClose, onDone }: Props) {
+export function HandOver({ data, from: firstFrom, to: firstTo, item, bothWays, onClose, onDone }: Props) {
   const me = useMe()
   const manage = me.can('stock.manage')
   const mine = data.holders.find((h) => h.person_id === me.person.id)!.id
   const [from, setFrom] = useState(firstFrom)
   const [to, setTo] = useState(firstTo)
-  const [chosen, setChosen] = useState<Record<string, string>>({})
-  const [search, setSearch] = useState('')
+  const [chosen, setChosen] = useState<Chosen>({})
   // One ID for this hand-over, so trying again after a bad connection can't save it twice.
   const [request] = useState(() => crypto.randomUUID())
 
@@ -35,9 +36,7 @@ export function HandOver({ data, from: firstFrom, to: firstTo, item, onClose, on
   // An admin can still collect from someone who was deactivated.
   const givers = people.filter((h) => h.active || (manage && data.rows.some((r) => r.held.some((x) => x.holder.id === h.id))))
   const theirs = heldBy(data.rows, from).sort((a, b) => Number(b.id === item) - Number(a.id === item))
-  const listed = theirs.filter((r) =>
-    search.toLowerCase().split(/\s+/).every((word) => `${fullName(r)} ${r.about} ${r.category.name}`.toLowerCase().includes(word)))
-  const picked = theirs.filter((r) => (chosen[r.id] ?? '') !== '' && chosen[r.id] !== '0')
+  const picked = pickedFrom(theirs, chosen)
   const name = (id: string) => (id === mine ? 'you' : people.find((h) => h.id === id)?.name ?? '')
 
   const chooseFrom = (id: string) => {
@@ -62,7 +61,7 @@ export function HandOver({ data, from: firstFrom, to: firstTo, item, onClose, on
     }
     const { error } = await supabase.rpc('hand_over', {
       request, giver: from, receiver: to, reason: String(form.get('note')),
-      things: picked.map((r) => ({ item: r.id, quantity: Number(chosen[r.id]) })),
+      things: asThings(picked, chosen),
     })
     // Safe to press again: the request ID stops it from saving twice.
     if (error) return error.code ? stockError(error) : 'The connection dropped. Press the button again, and it won’t be counted twice.'
@@ -78,46 +77,30 @@ export function HandOver({ data, from: firstFrom, to: firstTo, item, onClose, on
       </select>
     </label>
   )
-  const set = (r: Row, value: string) => setChosen((now) => ({ ...now, [r.id]: value }))
 
   return (
     <Dialog title="Hand over" onClose={onClose}>
       <form onSubmit={onSubmit} noValidate={from !== '' && to !== ''}>
+        {bothWays && (
+          <div className="chips">
+            <button type="button" className="chip" aria-pressed={from === mine} onClick={() => { chooseFrom(mine); setTo('') }}>I’m giving</button>
+            <button type="button" className="chip" aria-pressed={to === mine} onClick={() => { chooseFrom(''); setTo(mine) }}>I’m getting</button>
+          </div>
+        )}
         <div className="pair">
           {select('From', from, givers, chooseFrom)}
           {select('To', to, active, chooseTo)}
         </div>
         {from && theirs.length === 0 && <p className="note">{from === mine ? 'You don’t have anything right now.' : `${name(from)} doesn’t have anything right now.`}</p>}
         {theirs.length > 0 && (
-          <div>
-            {theirs.length > 6 && (
-              <input type="search" aria-label="Search items" placeholder="Search items" value={search} onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} />
-            )}
+          <div className="stack">
             <div className="end">
               <button type="button" className="link" onClick={() => setChosen(picked.length === theirs.length ? {} : Object.fromEntries(theirs.map((r) => [r.id, String(r.total)])))}>
                 {picked.length === theirs.length ? 'Choose nothing' : 'Choose everything'}
               </button>
             </div>
-            <div className="pick">
-              {listed.length === 0 && <p className="soft">Nothing matches.</p>}
-              {listed.map((r) => (
-                <label key={r.id}>
-                  <ItemIcon category={r.category_key} type={r.type_key} swatch={r.swatch} bud={r.bud_swatch} />
-                  <span className="grow">
-                    {r.name}
-                    <small>{[r.about || r.category.name, r.about && r.category.name.toLowerCase()].filter(Boolean).join(' ')}</small>
-                    <small>{r.category.unit === 'grams' ? `Whole spool, ${amount(r.total, 'grams')} left` : `Has ${amount(r.total, r.category.unit)}`}</small>
-                  </span>
-                  {r.category.unit === 'grams' ? (
-                    <input type="checkbox" aria-label={fullName(r)} checked={!!chosen[r.id]} onChange={(e) => set(r, e.target.checked ? String(r.total) : '')} />
-                  ) : (
-                    <input type="number" inputMode="numeric" aria-label={`How many ${fullName(r)}`} placeholder="0" min="0" max={r.total} step="1"
-                      value={chosen[r.id] ?? ''} onChange={(e) => set(r, e.target.value)} />
-                  )}
-                </label>
-              ))}
-            </div>
+            {/* The key clears the search when someone else is chosen. */}
+            <PickList key={from} rows={theirs} types={data.types} chosen={chosen} limited onChange={(id, value) => setChosen((now) => ({ ...now, [id]: value }))} />
           </div>
         )}
         <label>Note (optional)<input name="note" maxLength={200} autoComplete="off" /></label>

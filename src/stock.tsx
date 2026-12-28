@@ -18,24 +18,30 @@ export function StockList({ data, rows, filters, person, onOpen }: ListProps) {
   const shown = rows.filter((r) => matches(r, filters.params))
   const choices = (values: string[]) => [...new Set(values.filter(Boolean))].sort().map((v): [string, string] => [v, v])
   const having = new Map(rows.flatMap((r) => r.held).map((h) => [h.holder.id, h.holder.name]))
+  // A short list doesn't need filters.
+  const filterable = !person || rows.length > 8 || filters.any
   return (
     <>
-      <div className="filters">
-        <SearchFilter filters={filters} label={person ? 'Search these items' : 'Search inventory'} />
-        <ChoiceFilter filters={filters} name="category" label="Category" all="All categories"
-          options={data.categories.map((c) => [c.key, c.name])} />
-        <ChoiceFilter filters={filters} name="theme" label="Theme" all="All themes"
-          options={[[REGULAR, 'Regular'], ...choices(rows.map((r) => r.theme))]} />
-        <ChoiceFilter filters={filters} name="color" label="Color" all="All colors" options={choices(rows.map((r) => r.color))} />
-        {!person && (
-          <ChoiceFilter filters={filters} name="who" label="Who has it" all="Anyone"
-            options={[...having].sort((a, b) => a[1].localeCompare(b[1]))} />
-        )}
-      </div>
-      <div className="chips">
-        {data.types.map((t) => <ChipFilter key={t.key} filters={filters} name="type" value={t.key}>{`${t.name} only`}</ChipFilter>)}
-        {!person && <ChipFilter filters={filters} name="low" value="1">Low</ChipFilter>}
-      </div>
+      {filterable && (
+        <>
+          <div className="filters">
+            <SearchFilter filters={filters} label={person ? 'Search these items' : 'Search inventory'} />
+            <ChoiceFilter filters={filters} name="category" label="Category" all="All categories"
+              options={data.categories.map((c) => [c.key, c.name])} />
+            <ChoiceFilter filters={filters} name="theme" label="Theme" all="All themes"
+              options={[[REGULAR, 'Regular'], ...choices(rows.map((r) => r.theme))]} />
+            <ChoiceFilter filters={filters} name="color" label="Color" all="All colors" options={choices(rows.map((r) => r.color))} />
+            {!person && (
+              <ChoiceFilter filters={filters} name="who" label="Who has it" all="Anyone"
+                options={[...having].sort((a, b) => a[1].localeCompare(b[1]))} />
+            )}
+          </div>
+          <div className="chips">
+            {data.types.map((t) => <ChipFilter key={t.key} filters={filters} name="type" value={t.key}>{`${t.name} only`}</ChipFilter>)}
+            {!person && <ChipFilter filters={filters} name="low" value="1">Low</ChipFilter>}
+          </div>
+        </>
+      )}
       {filters.any && (
         <p className="found" role="status">
           Showing {shown.length} of {rows.length} items. <button className="link" onClick={filters.clear}>Clear filters</button>
@@ -172,7 +178,7 @@ export function ItemDialog({ row, data, onClose, onEdit, onDone }: DialogProps) 
         {manage && row.total > 0 && <button className="btn alt" onClick={() => setMode('out')}>Take out</button>}
         {manage && !filament && <button className="btn alt" onClick={() => setMode('count')}>Fix a count</button>}
         {manage && onEdit && <button className="btn alt" onClick={onEdit}>Edit item</button>}
-        <a className="btn alt" href={`#/history?item=${row.id}`}>See its history</a>
+        {manage && <a className="btn alt" href={`#/history?item=${row.id}`}>See its history</a>}
       </div>
       {manage && row.total === 0 && (
         <form className="access" onSubmit={hide.onSubmit}>

@@ -7,20 +7,19 @@ import { PERSON_COLUMNS, useMe } from '../lib/me.ts'
 import { supabase, type Person } from '../lib/supabase.ts'
 import { useToast } from '../parts.tsx'
 import { ItemDialog, StockList } from '../stock.tsx'
+import { Home } from './Home.tsx'
 
-export function Mine() {
-  const { person } = useMe()
-  return <PersonPage id={person.id} />
+/** Everything one person has. Your own page is Home. */
+export function PersonPage({ id }: { id: string }) {
+  return id === useMe().person.id ? <Home /> : <Teammate id={id} />
 }
 
-/** Everything one person has. */
-export function PersonPage({ id }: { id: string }) {
+function Teammate({ id }: { id: string }) {
   const me = useMe()
   const manage = me.can('stock.manage')
-  const isMe = id === me.person.id
   const { data, failed, load } = useInventory()
   // undefined means still loading; null means there's no such person.
-  const [person, setPerson] = useState<Person | null | undefined>(isMe ? me.person : undefined)
+  const [person, setPerson] = useState<Person | null>()
   const [lost, setLost] = useState(false)
   const filters = useFilters()
   const [openId, setOpenId] = useState<string>()
@@ -55,41 +54,31 @@ export function PersonPage({ id }: { id: string }) {
     say(message)
     void load()
   }
-  const them = isMe ? '' : holder.id // On your own page, the form asks who.
   const role = me.roles.find((r) => r.key === person.role_key)?.name
 
   return (
     <>
-      {!isMe && <a className="link" href="#/people">← Everyone</a>}
+      <a className="link" href="#/people">← Everyone</a>
       <div className="who">
         <PersonFlower id={person.id} name={person.name} />
         <div className="grow">
-          <h1>{isMe ? 'My stuff' : person.name}</h1>
-          {!isMe && <p className="soft">{person.active ? role : 'Deactivated'}{person.skills.length > 0 && ` · ${person.skills.join(', ')}`}</p>}
+          <h1>{person.name}</h1>
+          <p className="soft">{person.active ? role : 'Deactivated'}{person.skills.length > 0 && ` · ${person.skills.join(', ')}`}</p>
           <p>{summary(rows, data.categories) || 'Nothing right now'}</p>
         </div>
       </div>
       <div className="chips">
-        {isMe ? (
-          <>
-            <button className="btn" onClick={() => setHanding('give')}>Give something</button>
-            <button className="btn alt" onClick={() => setHanding('get')}>Log something I got</button>
-          </>
-        ) : (
-          <>
-            {person.active && <button className="btn" onClick={() => setHanding('give')}>Give to them</button>}
-            {(person.active || manage) && <button className="btn alt" onClick={() => setHanding('get')}>Get from them</button>}
-          </>
-        )}
-        <a className="btn alt" href={`#/history?who=${holder.id}`}>History</a>
+        {person.active && <button className="btn" onClick={() => setHanding('give')}>Give to them</button>}
+        {(person.active || manage) && <button className="btn alt" onClick={() => setHanding('get')}>Get from them</button>}
+        {manage && <a className="btn alt" href={`#/history?who=${holder.id}`}>History</a>}
       </div>
       {failed && <p className="err" role="alert">Can’t refresh this page. <button className="link" onClick={() => void load()}>Try again</button></p>}
       {rows.length > 0 && <StockList data={data} rows={rows} filters={filters} person onOpen={setOpenId} />}
       {handing && (
         <HandOver
           data={data}
-          from={handing === 'give' ? mine.id : them}
-          to={handing === 'give' ? them : mine.id}
+          from={handing === 'give' ? mine.id : holder.id}
+          to={handing === 'give' ? holder.id : mine.id}
           onClose={() => setHanding(undefined)} onDone={done}
         />
       )}

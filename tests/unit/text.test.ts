@@ -18,7 +18,7 @@ test('says how many someone really has', () => {
 })
 
 test('warns that a dropped connection may still have saved', () => {
-  expect(stockError({ message: 'TypeError: Failed to fetch', code: '' })).toMatch(/Check the history/)
+  expect(stockError({ message: 'TypeError: Failed to fetch', code: '' })).toMatch(/Check what was logged/)
   expect(stockError({ message: 'NOT_ALLOWED', code: '42501' })).toBe('Only an admin can do that.')
   expect(stockError(null)).toBe('')
 })

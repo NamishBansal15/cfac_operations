@@ -32,8 +32,9 @@ everything that left. The `holdings` view adds that up each time.
   an opposite row, and works once.
 - **"Fix a count" doesn't change a count.** It logs the difference between the log and what someone counted.
 
-The app writes to the log only through `log_movement()`, `set_count()`, `reverse_movement()`, `add_item()` and
-`hand_over()`.
+The app writes to the log only through `log_movement()`, `set_count()`, `reverse_movement()`, `add_item()`,
+`hand_over()` and `log_new_stock()`. The last one saves several printed or received things at once, and works like a
+hand-over if Save is pressed twice.
 
 ## Hand-overs
 

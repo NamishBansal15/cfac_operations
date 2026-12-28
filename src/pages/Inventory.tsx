@@ -2,16 +2,14 @@ import { useState } from 'react'
 import { useFilters } from '../filters.tsx'
 import { downloadCounts, downloadEverything } from '../lib/backup.ts'
 import { fullName, useInventory, type Data, type Row } from '../lib/inventory.ts'
-import { useMe } from '../lib/me.ts'
 import { amount } from '../lib/text.ts'
 import { Dialog, useToast } from '../parts.tsx'
 import { ItemDialog, StockList } from '../stock.tsx'
 import { ItemForm } from './ItemForm.tsx'
 import { FormError, useSubmit } from './SignedOut.tsx'
 
+/** Everything the team has. For people who manage stock; others start on Home. */
 export function Inventory() {
-  const { can } = useMe()
-  const manage = can('stock.manage')
   const { data, failed, load } = useInventory()
   const filters = useFilters()
   const [openId, setOpenId] = useState<string>()
@@ -33,14 +31,12 @@ export function Inventory() {
     <>
       <div className="title">
         <h1>Inventory</h1>
-        {data && (manage || can('stock.add')) && (
-          <button className="btn" onClick={() => setForm('add')}>{manage ? 'Add item' : 'Add filament'}</button>
-        )}
+        {data && <button className="btn" onClick={() => setForm('add')}>Add item</button>}
       </div>
       {failed && <p className="err" role="alert">Can’t load the inventory. <button className="link" onClick={() => void load()}>Try again</button></p>}
       {!data && !failed && <p className="soft" role="status">Loading…</p>}
       {data && rows.length === 0 && (
-        <p className="note">Nothing here yet. {manage ? 'Press “Add item” to add the first thing.' : 'An admin can add the first thing.'}</p>
+        <p className="note">Nothing here yet. Press “Add item” to add the first thing.</p>
       )}
       {data && rows.length > 0 && (
         <>
@@ -58,7 +54,7 @@ export function Inventory() {
             )}
           </div>
           <StockList data={data} rows={rows} filters={filters} onOpen={setOpenId} />
-          {manage && <p className="foot"><button className="link" onClick={() => setForm('backup')}>Download backup</button></p>}
+          <p className="foot"><button className="link" onClick={() => setForm('backup')}>Download backup</button></p>
         </>
       )}
       {data && open && !form && (

@@ -8,7 +8,7 @@ export type Data = { categories: Category[]; types: ProductType[]; holders: Hold
 
 async function readInventory(): Promise<Data> {
   const [categories, types, items, holders, holdings] = await Promise.all([
-    readAll<Category>('categories', 'key, name, unit, low_at', ['sort', 'name']),
+    readAll<Category>('categories', 'key, name, unit, low_at, printed', ['sort', 'name']),
     readAll<ProductType>('product_types', 'key, name', ['name']),
     supabase.from('items').select('*').eq('active', true).order('theme').order('type_key').order('name').order('id').returns<Item[]>(),
     readAll<Holder>('holder_list', '*', ['name', 'id']),
@@ -52,7 +52,13 @@ export function useInventory() {
       setFailed(true)
     }
   }, [])
-  useEffect(() => void load(), [load])
+  useEffect(() => {
+    void load()
+    // Someone else may have changed things while this was in a pocket or another tab.
+    const back = () => { if (document.visibilityState === 'visible') void load() }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [load])
   return { data, failed, load }
 }
 

@@ -22,7 +22,7 @@ export type Role = { key: string; name: string }
 export type Account = { person_id: string; email: string }
 export type Waiting = { user_id: string; name: string; email: string }
 
-export type Category = { key: string; name: string; unit: 'pieces' | 'grams'; low_at: number | null }
+export type Category = { key: string; name: string; unit: 'pieces' | 'grams'; low_at: number | null; printed: boolean }
 export type ProductType = { key: string; name: string }
 export type Item = {
   id: string

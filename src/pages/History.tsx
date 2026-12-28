@@ -24,7 +24,7 @@ export function History() {
 
   useEffect(() => {
     void Promise.all([
-      supabase.from('categories').select('key, name, unit, low_at').order('sort').returns<Category[]>(),
+      supabase.from('categories').select('key, name, unit, low_at, printed').order('sort').returns<Category[]>(),
       supabase.from('holder_list').select('*').order('kind', { ascending: false }).order('name').returns<Holder[]>(),
       supabase.from('product_types').select('key, name').order('name').returns<ProductType[]>(),
       supabase.from('items').select('theme').neq('theme', '').order('theme').returns<{ theme: string }[]>(),
@@ -115,7 +115,7 @@ export function History() {
   )
 }
 
-function Entry({ m, onUndo }: { m: Movement; onUndo: () => Promise<void> }) {
+export function Entry({ m, onUndo }: { m: Movement; onUndo: () => Promise<void> }) {
   const me = useMe()
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)

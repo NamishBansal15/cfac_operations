@@ -18,7 +18,7 @@ export function friendlyError(error: { message?: string; code?: string; details?
         : 'They don’t have any of that right now.'
     case 'NOT_ALLOWED': return 'Only an admin can do that.'
     case 'NOT_ACTIVE': return 'That person has been deactivated, so they can’t be given anything.'
-    case 'ALREADY_SAVED': return 'Your first try did save. Check the history, then start a new hand-over for anything else.'
+    case 'ALREADY_SAVED': return 'Your first try did save. Check what was logged, then start again for anything else.'
     case 'STILL_IN_STOCK': return 'Someone still has this. Its count has to be zero first.'
   }
   switch (error.code) {
@@ -37,7 +37,7 @@ export function friendlyError(error: { message?: string; code?: string; details?
 
 /** Like friendlyError, but if the connection dropped, warns that the change may have been saved. */
 export const stockError = (error: { message?: string; code?: string; details?: string | null; hint?: string | null } | null): string =>
-  error && !error.code ? 'The connection dropped, so this may or may not have saved. Check the history before trying again.' : friendlyError(error)
+  error && !error.code ? 'The connection dropped, so this may or may not have saved. Check what was logged before trying again.' : friendlyError(error)
 
 export const amount = (n: number, unit: string) => n.toLocaleString('en-US') + (unit === 'grams' ? ' g' : '')
 
