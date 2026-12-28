@@ -114,6 +114,7 @@ input[type='color'] { padding: 5px; }
 .foot { margin-top: 32px; text-align: center; }
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 10px; align-items: end; }
 .filters .search, .filters [aria-label='To or from'] { grid-column: 1 / -1; }
+.filters > select:last-child:nth-child(even) { grid-column: 1 / -1; }
 .filters select { text-overflow: ellipsis; }
 .filters .on { border-color: var(--plum-text); box-shadow: inset 0 0 0 1px var(--plum-text); }
 .date { gap: 0; font-size: 16px; }
@@ -142,9 +143,19 @@ input[type='color'] { padding: 5px; }
   .top .low { flex: 1; margin: 0; padding: 16px 20px; }
   .filters { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .filters .search { grid-column: span 2; }
-  .filters [aria-label='To or from'] { grid-column: auto; }
+  .filters [aria-label='To or from'], .filters > select:last-child:nth-child(even) { grid-column: auto; }
   .log { align-items: center; min-height: 69px; }
   .log .grow { display: grid; grid-template-columns: 1.2fr 1.3fr 1fr; gap: 24px; align-items: center; }
   .log .btn { min-width: 92px; }
   dialog { width: 500px; padding: 26px; }
 }
+
+/* People's pages and hand-overs */
+.person { display: flex; flex: 1; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.person:hover .name { text-decoration: underline; }
+.who { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.pick { max-height: 46vh; overflow-y: auto; border-block: 1px solid var(--thin); }
+.pick label { display: flex; align-items: center; gap: 10px; padding: 7px 4px; }
+.pick small { display: block; color: var(--soft); font-size: 16px; line-height: 1.3; }
+.pick input[type='number'] { flex: none; width: 84px; text-align: right; }
+.pick input[type='checkbox'] { flex: none; width: 26px; min-height: 26px; margin-right: 8px; accent-color: var(--plum); }

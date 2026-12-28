@@ -65,7 +65,7 @@ Admins can add items and categories. Each item can have a low-stock level: alway
 
 Winter and Fall themed flowers and buds are spinner parts, except the tan clicker flower.
 
-A holder is a person or a place such as Storage. Stock always belongs to a holder. Today all stock is with people, so there are no places yet.
+A holder is a person or a place such as Storage. Stock always belongs to a holder. Today all stock is with people, so there are no places yet, and giving and returning are both a hand-over between two people. Filament spools move whole.
 
 ## Orders
 
@@ -140,6 +140,7 @@ Planner rules:
 - Dark mode follows the device unless someone picks Light or Dark on their account page. Use the color variables in `styles.css`, never fixed colors, and check new screens in both.
 - On computers, pages use up to 1,320 px, with items in columns.
 - Spinner parts are drawn with a circle in the middle. Clicker parts are plain.
+- "Clicker only" includes switches, since only clickers use them.
 - Lists filter by category, type, theme, color, person and search, all at once. Filters live in the page address (`src/filters.tsx`).
 - Flower colors are called Blue, Purple and Pink.
 

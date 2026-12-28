@@ -11,14 +11,15 @@ export type Filterable = {
   words: string
 }
 
-/** Every filter that's set must match. Things that aren't a clicker or spinner part have no type or theme. */
+/** Every filter that's set must match. Things that aren't a clicker or spinner part have no theme. */
 export function matches(item: Filterable, filters: URLSearchParams): boolean {
   const is = (name: string, test: (value: string) => boolean) => {
     const value = filters.get(name)
     return !value || test(value)
   }
   return is('category', (v) => item.category_key === v)
-    && is('type', (v) => item.type_key === v)
+    // Switches only go in clickers, so "Clicker only" includes them.
+    && is('type', (v) => item.type_key === v || (v === 'clicker' && item.category_key === 'switches'))
     && is('theme', (v) => (v === REGULAR ? !!item.type_key && !item.theme : item.theme === v))
     && is('color', (v) => item.color === v)
     && is('who', (v) => item.held.some((h) => h.holder.id === v))

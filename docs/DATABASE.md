@@ -32,7 +32,15 @@ everything that left. The `holdings` view adds that up each time.
   an opposite row, and works once.
 - **"Fix a count" doesn't change a count.** It logs the difference between the log and what someone counted.
 
-The app writes to the log only through `log_movement()`, `set_count()`, `reverse_movement()` and `add_item()`.
+The app writes to the log only through `log_movement()`, `set_count()`, `reverse_movement()`, `add_item()` and
+`hand_over()`.
+
+## Hand-overs
+
+A hand-over is ordinary movements with a person on both sides. `hand_over()` saves every item or none. A
+volunteer must be the giver or the receiver. A filament spool moves whole, with whatever is left on it. Each
+hand-over has a `request_id`, so pressing Save again after a bad connection can't log it twice. Nothing new can
+go to a deactivated person, and only an admin can collect what they still have.
 
 ## Who can do what
 
@@ -48,6 +56,8 @@ The database checks every request itself. Hiding a button in the app is only a c
 | See stock and history | No | Yes | Yes |
 | Add stock, take it out, fix counts, add and edit items | No | No | Yes |
 | Lower the amount left on filament they hold | No | Yes | Yes |
+| Hand over things to or from themselves | No | Yes | Yes |
+| Log a hand-over between two other people | No | No | Yes |
 | Undo a log entry | No | Only their own | Yes |
 | Write to the log directly | No | No | No |
 | Add or delete rows in `people` directly | No | No | No |

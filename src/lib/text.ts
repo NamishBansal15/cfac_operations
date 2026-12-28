@@ -4,17 +4,21 @@ export const splitList = (text: string): string[] => [
 ]
 
 /** Turns a database or login error into words a person can act on. */
-export function friendlyError(error: { message?: string; code?: string; details?: string | null } | null): string {
+export function friendlyError(error: { message?: string; code?: string; details?: string | null; hint?: string | null } | null): string {
   if (!error) return ''
   if (error.message === 'LAST_ADMIN') {
     return 'This is the only admin who has signed in. Make someone else an admin first, and have them sign in.'
   }
   switch (error.message) {
     case 'NOT_ENOUGH':
+      // A hand-over has several items, so the database says which one ran short.
+      if (error.hint) return `There are only ${Number(error.details).toLocaleString('en-US')} of “${error.hint}” to hand over. Someone may have just moved some.`
       return Number(error.details) > 0
         ? `They only have ${Number(error.details).toLocaleString('en-US')}.`
         : 'They don’t have any of that right now.'
     case 'NOT_ALLOWED': return 'Only an admin can do that.'
+    case 'NOT_ACTIVE': return 'That person has been deactivated, so they can’t be given anything.'
+    case 'ALREADY_SAVED': return 'Your first try did save. Check the history, then start a new hand-over for anything else.'
     case 'STILL_IN_STOCK': return 'Someone still has this. Its count has to be zero first.'
   }
   switch (error.code) {
@@ -32,7 +36,7 @@ export function friendlyError(error: { message?: string; code?: string; details?
 }
 
 /** Like friendlyError, but if the connection dropped, warns that the change may have been saved. */
-export const stockError = (error: { message?: string; code?: string; details?: string | null } | null): string =>
+export const stockError = (error: { message?: string; code?: string; details?: string | null; hint?: string | null } | null): string =>
   error && !error.code ? 'The connection dropped, so this may or may not have saved. Check the history before trying again.' : friendlyError(error)
 
 export const amount = (n: number, unit: string) => n.toLocaleString('en-US') + (unit === 'grams' ? ' g' : '')
@@ -44,3 +48,9 @@ export const toCsv = (rows: (string | number)[][]) =>
     const text = typeof cell === 'string' && /^[=+\-@\t\r]/.test(cell) ? "'" + cell : String(cell)
     return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
   }).join(',')).join('\r\n')
+
+/** counted(1, "flowers") is "1 flower". */
+export function counted(n: number, plural: string): string {
+  const one = plural.replace(/ies$/, 'y').replace(/(ch|sh|x|ss)es$/, '$1').replace(/([^s])s$/, '$1')
+  return `${n.toLocaleString('en-US')} ${n === 1 ? one : plural}`
+}

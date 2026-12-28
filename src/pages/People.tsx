@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PersonFlower } from '../Flower.tsx'
+import { heldBy, summary, useInventory } from '../lib/inventory.ts'
 import { PERSON_COLUMNS, useMe } from '../lib/me.ts'
 import { supabase, type Account, type Person, type Waiting } from '../lib/supabase.ts'
 import { friendlyError, splitList } from '../lib/text.ts'
@@ -15,6 +16,7 @@ export function People() {
   const [waiting, setWaiting] = useState<Waiting[]>([])
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<Row | Waiting>()
+  const stock = useInventory().data
   const [toast, setMessage] = useToast()
 
   const load = useCallback(async () => {
@@ -39,6 +41,10 @@ export function People() {
     reloadMe() // In case an admin edited themselves.
   }
 
+  const has = (p: Person) => {
+    const holder = stock?.holders.find((h) => h.person_id === p.id)
+    return stock && holder ? summary(heldBy(stock.rows, holder.id), stock.categories) : ''
+  }
   const groups = [
     ...roles.map((r) => ({ title: r.name + 's', rows: people?.filter((p) => p.active && p.role_key === r.key) })),
     ...(manage ? [{ title: 'Deactivated', rows: people?.filter((p) => !p.active) }] : []),
@@ -49,7 +55,7 @@ export function People() {
   return (
     <>
       <h1>People</h1>
-      <p className="soft">Everyone on the team.</p>
+      <p className="soft">Tap someone to see everything they have.</p>
       {failed && <p className="err" role="alert">Can’t load people. <button className="link" onClick={() => void load()}>Try again</button></p>}
       {!people && !failed && <p className="soft" role="status">Loading…</p>}
       {waiting.length > 0 && (
@@ -74,28 +80,31 @@ export function People() {
           <h2>{title}</h2>
           <ul className="list">
             {rows.map((p) => (
-              <PersonRow key={p.id} person={p} manage={manage} onEdit={() => setOpen(p)} />
+              <PersonRow key={p.id} person={p} has={has(p)} manage={manage} onEdit={() => setOpen(p)} />
             ))}
           </ul>
         </section>
       ) : null)}
       {open && !('id' in open) && <ReviewDialog waiting={open} onClose={() => setOpen(undefined)} onDone={done} />}
-      {open && 'id' in open && <EditDialog person={open} skills={skills} onClose={() => setOpen(undefined)} onDone={done} />}
+      {open && 'id' in open && <EditDialog person={open} has={has(open)} skills={skills} onClose={() => setOpen(undefined)} onDone={done} />}
       {toast}
     </>
   )
 }
 
-function PersonRow({ person, manage, onEdit }: { person: Row; manage: boolean; onEdit: () => void }) {
+function PersonRow({ person, has, manage, onEdit }: { person: Row; has: string; manage: boolean; onEdit: () => void }) {
   return (
     <li className="row">
-      <PersonFlower id={person.id} name={person.name} />
-      <div className="grow">
-        <span className="name">{person.name}</span>
-        {person.account && <div className="soft">{person.account.email}</div>}
-        {person.skills.length > 0 && <div>{person.skills.join(', ')}</div>}
-        {person.equipment.length > 0 && <div className="soft">Has {person.equipment.join(', ')}</div>}
-      </div>
+      <a className="person" href={`#/people/${person.id}`} aria-label={`See what ${person.name} has`}>
+        <PersonFlower id={person.id} name={person.name} />
+        <div className="grow">
+          <span className="name">{person.name}</span>
+          <div>{has || 'Nothing right now'}</div>
+          {person.account && <div className="soft">{person.account.email}</div>}
+          {person.skills.length > 0 && <div className="soft">{person.skills.join(', ')}</div>}
+          {person.equipment.length > 0 && <div className="soft">Has {person.equipment.join(', ')}</div>}
+        </div>
+      </a>
       {manage && (
         <button className="btn alt" onClick={onEdit} aria-label={`Edit ${person.name}`}>Edit</button>
       )}
@@ -189,9 +198,9 @@ function ReviewDialog({ waiting, onClose, onDone }: { waiting: Waiting; onClose:
   )
 }
 
-type EditProps = { person: Row; skills: string[]; onClose: () => void; onDone: (message: string) => void }
+type EditProps = { person: Row; has: string; skills: string[]; onClose: () => void; onDone: (message: string) => void }
 
-function EditDialog({ person, skills: known, onClose, onDone }: EditProps) {
+function EditDialog({ person, has, skills: known, onClose, onDone }: EditProps) {
   const me = useMe()
   const [skills, setSkills] = useState(person.skills)
   const [confirming, setConfirming] = useState(false)
@@ -262,6 +271,7 @@ function EditDialog({ person, skills: known, onClose, onDone }: EditProps) {
           <button className="btn alt" disabled={access.busy}>Give access again</button>
         ) : confirming ? (
           <>
+            {has && <p className="low">{person.name} still has {has}. You can collect it before or after this, from their page.</p>}
             <p>{person.name} will lose access right away. Their history stays, and you can undo this.</p>
             <button className="btn danger" disabled={access.busy}>Yes, deactivate {person.name}</button>
           </>

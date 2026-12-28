@@ -6,11 +6,13 @@ import { Account } from './pages/Account.tsx'
 import { History } from './pages/History.tsx'
 import { Inventory } from './pages/Inventory.tsx'
 import { People } from './pages/People.tsx'
+import { Mine, PersonPage } from './pages/Person.tsx'
 import { Cover, SignIn, SignUp } from './pages/SignedOut.tsx'
 
 // Later stages add their page here.
 const PAGES = [
   { path: '/inventory', name: 'Inventory', Page: Inventory },
+  { path: '/mine', name: 'My stuff', Page: Mine },
   { path: '/people', name: 'People', Page: People },
   { path: '/history', name: 'History', Page: History },
 ]
@@ -48,7 +50,8 @@ export function App() {
   }
 
   const onAccount = route.path === '/account'
-  const page = PAGES.find((p) => p.path === route.path) ?? PAGES[0]!
+  const personId = route.path.match(/^\/people\/([^/]+)$/)?.[1]
+  const page = PAGES.find((p) => p.path === (personId ? '/people' : route.path)) ?? PAGES[0]!
   return (
     <MeContext value={login.me}>
       <header>
@@ -67,7 +70,7 @@ export function App() {
           ))}
         </div>
       </nav>
-      <main className="wrap">{onAccount ? <Account /> : <page.Page />}</main>
+      <main className="wrap">{onAccount ? <Account /> : personId ? <PersonPage key={personId} id={personId} /> : <page.Page />}</main>
     </MeContext>
   )
 }

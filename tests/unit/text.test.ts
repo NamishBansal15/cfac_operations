@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { amount, friendlyError, splitList, stockError, toCsv } from '../../src/lib/text.ts'
+import { amount, counted, friendlyError, splitList, stockError, toCsv } from '../../src/lib/text.ts'
 
 test('splits a typed list, dropping blanks and repeats', () => {
   expect(splitList(' 3D printer, car,, car ')).toEqual(['3D printer', 'car'])
@@ -30,4 +30,14 @@ test('shows grams and pieces', () => {
 test('makes a spreadsheet that can’t run formulas', () => {
   expect(toCsv([['Item', 'Count'], ['Red, "Winter"', 6], ['=1+1', -2]])).toBe(
     '\ufeffItem,Count\r\n"Red, ""Winter""",6\r\n\'=1+1,-2')
+})
+
+test('counts one thing or many', () => {
+  expect(['flowers', 'switches', 'supplies', 'finished', 'boxes', 'spools'].map((w) => counted(1, w))).toEqual(
+    ['1 flower', '1 switch', '1 supply', '1 finished', '1 box', '1 spool'])
+  expect(counted(1200, 'buds')).toBe('1,200 buds')
+})
+
+test('names the item that ran short in a hand-over', () => {
+  expect(friendlyError({ message: 'NOT_ENOUGH', code: 'P0001', details: '3', hint: 'Yellow' })).toMatch(/only 3 of “Yellow”/)
 })

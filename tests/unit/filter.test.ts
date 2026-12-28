@@ -14,6 +14,13 @@ test('filters combine, and all must match', () => {
   }
 })
 
+test('clicker only includes switches', () => {
+  const x = { type_key: null, category_key: 'switches' }
+  expect(has(x, 'type=clicker')).toBe(true)
+  expect(has(x, 'type=spinner')).toBe(false)
+  expect(has({ ...x, category_key: 'filament' }, 'type=clicker')).toBe(false)
+})
+
 test('regular means a part with no theme, not a switch or filament', () => {
   expect(has({}, 'theme=regular')).toBe(true)
   expect(has({ theme: 'Fall' }, 'theme=regular')).toBe(false)

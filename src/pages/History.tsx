@@ -42,7 +42,7 @@ export function History() {
     if (before) rows = rows.lt('id', before)
     if (item) rows = rows.eq('item_id', item)
     if (category) rows = rows.eq('category_key', category)
-    if (type) rows = rows.eq('type_key', type)
+    if (type) rows = type === 'clicker' ? rows.or('type_key.eq.clicker,category_key.eq.switches') : rows.eq('type_key', type)
     if (theme) rows = theme === REGULAR ? rows.eq('theme', '').not('type_key', 'is', null) : rows.eq('theme', theme)
     if (who) rows = rows.or(`from_holder.eq.${who},to_holder.eq.${who}`)
     if (from) rows = rows.gte('logged_at', from)

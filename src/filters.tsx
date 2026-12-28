@@ -19,7 +19,7 @@ export function useFilters() {
   return { params, set, clear: () => go(new URLSearchParams()), any: params.size > 0 }
 }
 
-type Filters = ReturnType<typeof useFilters>
+export type Filters = ReturnType<typeof useFilters>
 
 export function SearchFilter({ filters, label }: { filters: Filters; label: string }) {
   const now = filters.params.get('q') ?? ''
