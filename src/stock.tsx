@@ -172,7 +172,6 @@ export function ItemDialog({ row, data, onClose, onEdit, onDone }: DialogProps) 
         {manage && !filament && <button className="btn alt" onClick={() => setMode('count')}>Fix a count</button>}
         {manage && onEdit && <button className="btn alt" onClick={onEdit}>Edit item</button>}
         <a className="btn alt" href={`#/history?item=${row.id}`}>See its history</a>
-        <button className="btn alt" onClick={onClose}>Close</button>
       </div>
       {manage && row.total === 0 && (
         <form className="access" onSubmit={hide.onSubmit}>

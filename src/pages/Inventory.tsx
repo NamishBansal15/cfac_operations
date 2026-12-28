@@ -79,7 +79,6 @@ function BackupDialog({ data, onClose }: { data: Data; onClose: () => void }) {
         <button type="button" className="btn" onClick={() => downloadCounts(data.rows)}>Counts, as a spreadsheet</button>
         <button className="btn" disabled={busy}>{busy ? 'Getting everything…' : 'Everything, for restoring'}</button>
         <FormError>{error}</FormError>
-        <button type="button" className="btn alt" onClick={onClose}>Close</button>
       </form>
     </Dialog>
   )

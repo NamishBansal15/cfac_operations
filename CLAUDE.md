@@ -137,6 +137,7 @@ Planner rules:
 - Matches the info packet: petal pink `#ffc2c2`, cream `#f8f3e3`, gold `#f4a00e`, ink `#121010`. Buttons are plum `#6d5088`.
 - Cinzel for headings, Forum for everything else. Both are stored in `public/fonts`.
 - Working pages are white, with pink in the header. Section headings have a line beside them.
+- Pop-ups close with the X, the Escape key or a tap outside. They have no Close or Cancel button.
 - Dark mode follows the device unless someone picks Light or Dark on their account page. Use the color variables in `styles.css`, never fixed colors, and check new screens in both.
 - On computers, pages use up to 1,320 px, with items in columns.
 - Spinner parts are drawn with a circle in the middle. Clicker parts are plain.

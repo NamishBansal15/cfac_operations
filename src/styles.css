@@ -88,9 +88,13 @@ dd { text-align: right; overflow-wrap: anywhere; }
 .change { margin-bottom: 14px; }
 .stack { display: grid; gap: 10px; }
 
-dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 0; border-radius: 14px; background: var(--card); color: var(--ink); }
+dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); --pad: 20px; padding: var(--pad); border: 0; border-radius: 14px; background: var(--card); color: var(--ink); }
 dialog::backdrop { background: #121010a0; }
-dialog > h2 { margin-bottom: 14px; font-size: 21px; font-weight: 400; }
+.head { position: sticky; top: calc(-1 * var(--pad)); z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 6px; padding: 10px 10px 8px var(--pad); background: var(--card); }
+.head h2 { font-size: 21px; font-weight: 400; overflow-wrap: anywhere; outline: none; }
+.x { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; }
+.x:hover { background: var(--cream); }
+.x svg { width: 22px; height: 22px; fill: none; }
 .access { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--thin); }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 8px; background: var(--ink); color: var(--page); }
 .toast:empty { display: none; }
@@ -147,7 +151,7 @@ input[type='color'] { padding: 5px; }
   .log { align-items: center; min-height: 69px; }
   .log .grow { display: grid; grid-template-columns: 1.2fr 1.3fr 1fr; gap: 24px; align-items: center; }
   .log .btn { min-width: 92px; }
-  dialog { width: 500px; padding: 26px; }
+  dialog { width: 500px; --pad: 26px; }
 }
 
 /* People's pages and hand-overs */

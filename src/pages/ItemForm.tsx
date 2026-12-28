@@ -131,7 +131,6 @@ export function ItemForm({ item, items, categories, types, holders, onClose, onD
         {!item && <PersonSelect label="Who has it?" holders={people} value={people.find((h) => h.person_id === me.person.id)?.id} />}
         <FormError>{error}</FormError>
         <div className="end">
-          <button type="button" className="btn alt" onClick={onClose}>Cancel</button>
           <button className="btn" disabled={busy}>{busy ? 'Saving…' : item ? 'Save' : 'Add'}</button>
         </div>
       </form>

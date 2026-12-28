@@ -123,7 +123,6 @@ export function HandOver({ data, from: firstFrom, to: firstTo, item, onClose, on
         <label>Note (optional)<input name="note" maxLength={200} autoComplete="off" /></label>
         <FormError>{error}</FormError>
         <div className="end">
-          <button type="button" className="btn alt" onClick={onClose}>Cancel</button>
           <button className="btn" disabled={busy || picked.length === 0}>
             {busy ? 'Saving…' : picked.length ? `Hand over ${counted(picked.length, 'items')}` : 'Hand over'}
           </button>

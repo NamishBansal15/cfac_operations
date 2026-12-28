@@ -1,13 +1,39 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 
+/** A pop-up. The X, the Escape key and a tap outside all close it. */
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const typed = useRef(false)
+  const pressedOutside = useRef(false)
   useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal()
+    if (ref.current?.open) return
+    ref.current?.showModal()
+    heading.current?.focus()
   }, [])
+
+  const outside = (e: MouseEvent) => {
+    const box = ref.current!.getBoundingClientRect()
+    return e.target === ref.current
+      && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
+  }
+  const onClick = (e: MouseEvent) => {
+    // Both the press and the release must be outside, so selecting text and letting go out there doesn't close it.
+    if (!pressedOutside.current || !outside(e)) return
+    // A stray tap shouldn't lose what someone typed, or a password that's shown only once.
+    const atRisk = typed.current || ref.current!.querySelector('.secret')
+    if (!atRisk || window.confirm('Close this? Anything you haven’t saved will be lost.')) ref.current!.close()
+  }
+
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="dialog-title">
-      <h2 id="dialog-title">{title}</h2>
+    <dialog ref={ref} aria-labelledby="dialog-title" onClose={onClose} onChange={() => { typed.current = true }}
+      onMouseDown={(e) => { pressedOutside.current = outside(e) }} onClick={onClick}>
+      <div className="head">
+        <h2 id="dialog-title" ref={heading} tabIndex={-1}>{title}</h2>
+        <button type="button" className="x" aria-label="Close" onClick={() => ref.current!.close()}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        </button>
+      </div>
       {children}
     </dialog>
   )

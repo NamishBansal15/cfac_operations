@@ -181,7 +181,6 @@ function ReviewDialog({ waiting, onClose, onDone }: { waiting: Waiting; onClose:
         <RolePicker value="volunteer" />
         <FormError>{approve.error}</FormError>
         <div className="end">
-          <button type="button" className="btn alt" onClick={onClose}>Cancel</button>
           <button className="btn" disabled={approve.busy}>{approve.busy ? 'Saving…' : 'Approve'}</button>
         </div>
       </form>
@@ -249,7 +248,6 @@ function EditDialog({ person, has, skills: known, onClose, onDone }: EditProps) 
         <label>Equipment<input name="equipment" defaultValue={person.equipment.join(', ')} placeholder="3D printer, car" /></label>
         <FormError>{error}</FormError>
         <div className="end">
-          <button type="button" className="btn alt" onClick={onClose}>Cancel</button>
           <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
         </div>
       </form>
