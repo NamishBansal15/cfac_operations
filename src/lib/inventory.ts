@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useState } from 'react'
-import { readAll, supabase, type Category, type Holder, type Holding, type Item, type ProductType } from './supabase.ts'
+import { readAll, supabase, type Category, type Color, type Filament, type Holder, type Holding, type Item, type ProductType } from './supabase.ts'
 import { counted } from './text.ts'
 
 export type Held = { holder: Holder; quantity: number }
 export type Row = Item & { category: Category; held: Held[]; total: number; low: boolean; about: string; words: string }
-export type Data = { categories: Category[]; types: ProductType[]; holders: Holder[]; rows: Row[] }
+export type Data = { categories: Category[]; types: ProductType[]; holders: Holder[]; rows: Row[]; colors: Color[]; filaments: Filament[] }
+
+// Removed ones come too, so adding one back can bring back the old row.
+export const readColors = () => readAll<Color>('colors', '*', ['name', 'id'])
+export const readFilaments = () => readAll<Filament>('filaments', '*', ['brand', 'material', 'color', 'id'])
 
 async function readInventory(): Promise<Data> {
-  const [categories, types, items, holders, holdings] = await Promise.all([
+  const [categories, types, items, holders, holdings, colors, filaments] = await Promise.all([
     readAll<Category>('categories', 'key, name, unit, low_at, printed', ['sort', 'name']),
     readAll<ProductType>('product_types', 'key, name', ['name']),
     supabase.from('items').select('*').eq('active', true).order('theme').order('type_key').order('name').order('id').returns<Item[]>(),
     readAll<Holder>('holder_list', '*', ['name', 'id']),
     readAll<Holding>('holdings', '*', ['item_id', 'holder_id']),
+    readColors(),
+    readFilaments(),
   ])
   if (items.error) throw items.error
   const rows = items.data.map((item) => {
@@ -35,11 +41,10 @@ async function readInventory(): Promise<Data> {
       low: item.low_at !== null && total <= item.low_at,
     }
   }).sort((a, b) => categories.indexOf(a.category) - categories.indexOf(b.category))
-  return { categories, types, holders, rows }
+  return { categories, types, holders, rows, colors, filaments }
 }
 
 export const fullName = (r: Row) => [r.theme, r.name, r.type_key, r.category_key === 'filament' ? '' : r.category.name.toLowerCase()].filter(Boolean).join(' ')
-
 
 export function useInventory() {
   const [data, setData] = useState<Data>()

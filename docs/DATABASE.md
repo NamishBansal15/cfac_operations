@@ -10,6 +10,7 @@
 | `categories` | Flowers, buds, switches, filament, finished, supplies | A new kind of stock is a new row. It also says whether to count pieces or grams. |
 | `product_types` | Clicker, spinner | Keeps parts that can't be mixed apart. |
 | `items` | Each thing we count: color, theme, type, brand, full amount, low level | One row per thing. A filament spool is its own item. |
+| `colors`, `filaments` | The colors and filaments the forms offer | Admins change these without a code change. Items keep their own copy, so removing one never touches stock. Renaming one renames its items. |
 | `holders` | Every person, plus "outside" ones such as New stock, Used, Donated and Lost | Each movement has a from and a to. A place such as Storage can be added as a row. |
 | `movements` | The log: item, quantity, from, to, who logged it, when, note | The only record of stock. Counts are added up from it. |
 
@@ -56,6 +57,7 @@ The database checks every request itself. Hiding a button in the app is only a c
 | Give someone a temporary password | No | No | Yes, through the `reset-password` function |
 | See stock and history | No | Yes | Yes |
 | Add new stock, including filament spools | No | Only to themselves | Yes, to anyone |
+| Change which colors and filaments are offered | No | No | Yes |
 | Take stock out, fix counts, add and edit other items | No | No | Yes |
 | Lower the amount left on filament they hold | No | Yes | Yes |
 | Hand over things to or from themselves | No | Yes | Yes |

@@ -7,6 +7,7 @@ import { History } from './pages/History.tsx'
 import { Home } from './pages/Home.tsx'
 import { Inventory } from './pages/Inventory.tsx'
 import { People } from './pages/People.tsx'
+import { Options } from './pages/Options.tsx'
 import { PersonPage } from './pages/Person.tsx'
 import { Cover, SignIn, SignUp } from './pages/SignedOut.tsx'
 
@@ -58,6 +59,8 @@ export function App() {
   const onAccount = route.path === '/account'
   const personId = route.path.match(/^\/people\/([^/]+)$/)?.[1]
   const pages = pagesFor(login.me)
+  // Opened from Inventory, so it has no tab of its own.
+  const onOptions = route.path === '/options' && login.me.can('stock.manage')
   const page = pages.find((p) => p.path === (personId ? '/people' : route.path)) ?? pages[0]!
   return (
     <MeContext value={login.me}>
@@ -77,7 +80,7 @@ export function App() {
           ))}
         </div>
       </nav>
-      <main className="wrap">{onAccount ? <Account /> : personId ? <PersonPage key={personId} id={personId} /> : <page.Page />}</main>
+      <main className="wrap">{onAccount ? <Account /> : personId ? <PersonPage key={personId} id={personId} /> : onOptions ? <Options /> : <page.Page />}</main>
     </MeContext>
   )
 }

@@ -28,7 +28,7 @@ export function friendlyError(error: { message?: string; code?: string; details?
     case 'email_exists': return 'That email already has an account. Sign in instead.'
     case 'email_address_invalid':
     case 'validation_failed': return 'Enter a valid email address.'
-    case 'weak_password': return 'Choose a longer password, at least 10 characters.'
+    case 'weak_password': return 'Choose a longer password, at least 8 characters.'
     case 'same_password': return 'Choose a password that’s different from your current one.'
     case 'over_request_rate_limit': return 'Too many tries. Wait a little while, then try again.'
   }
@@ -40,6 +40,9 @@ export const stockError = (error: { message?: string; code?: string; details?: s
   error && !error.code ? 'The connection dropped, so this may or may not have saved. Check what was logged before trying again.' : friendlyError(error)
 
 export const amount = (n: number, unit: string) => n.toLocaleString('en-US') + (unit === 'grams' ? ' g' : '')
+
+/** A short weight for totals: 640 g, 2.4 kg. */
+export const weight = (grams: number) => (grams < 1000 ? `${grams} g` : `${(grams / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} kg`)
 
 /** Makes a spreadsheet file. Excel reads the first character to tell that it's UTF-8. */
 export const toCsv = (rows: (string | number)[][]) =>

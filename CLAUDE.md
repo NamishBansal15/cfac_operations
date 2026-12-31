@@ -61,7 +61,7 @@ A finished clicker is **1 flower + 1 bud**. There are two types, each with its o
 | Switches | pieces | color: blue (tactile), red (silent), brown (silent) |
 | Finished clickers | pieces | type, flower color, bud color |
 
-Admins can add items and categories. Each item can have a low-stock level: always 10 or fewer for flowers and buds, 10 or fewer for switches unless changed, and 20% of a full spool for filament. Each spool is its own item, with a total and an amount left.
+Admins can add items and categories, and decide which colors (`colors`) and filaments (`filaments`) the forms offer, under "Colors and filament" on Inventory. Renaming one renames the items that have it. Removing one only takes it off the forms. Everyone chooses from these lists, and each filament choice narrows the next. The team uses only PLA. Protopasta comes in glitter blue, white, red and green. Each item can have a low-stock level: always 10 or fewer for flowers and buds, 10 or fewer for switches unless changed, and 20% of a full spool for filament. Each spool is its own item, with a total and an amount left.
 
 Winter and Fall themed flowers and buds are spinner parts, except the tan clicker flower.
 
@@ -138,7 +138,8 @@ Planner rules:
 - Matches the info packet: petal pink `#ffc2c2`, cream `#f8f3e3`, gold `#f4a00e`, ink `#121010`. Buttons are plum `#6d5088`.
 - Cinzel for headings, Forum for everything else. Both are stored in `public/fonts`.
 - Working pages are white, with pink in the header. Section headings have a line beside them.
-- Volunteers start on Home: big buttons to log what they printed or received and to hand things over, then what they have and what they logged lately. Stage 6 adds their tasks there. Inventory and History pages are only for people with `stock.manage`. They're hidden from volunteers, not secret: the database still lets them see stock and the log. Admins get the same page as "My stuff".
+- Volunteers start on Home: big buttons for "I printed something", "I got something" and "I gave something", then what they have and what they logged lately. Stage 6 adds their tasks there. Inventory and History pages are only for people with `stock.manage`. They're hidden from volunteers, not secret: the database still lets them see stock and the log. Admins get the same page as "My stuff".
+- "I got something" asks where it came from. If someone else logged that person getting the same item in the last two weeks, the app asks whether it's the same one before saving (`src/already.tsx`). Giving asks too.
 - Pop-ups close with the X, the Escape key or a tap outside. They have no Close or Cancel button.
 - Dark mode follows the device unless someone picks Light or Dark on their account page. Use the color variables in `styles.css`, never fixed colors, and check new screens in both.
 - On computers, pages use up to 1,320 px, with items in columns.
@@ -154,7 +155,7 @@ Finish and approve one stage before starting the next.
 1. **Setup:** project, database, accounts with admin approval, roles, first deploy
 2. **Inventory:** items, movement log, counts, low-stock notices, history
 3. **People:** what each person has, give and return items
-4. **Quick fixes (PROPOSED):** admin-managed colors, names and filament choices, one "I got something" button, total filament on Inventory, 8-character passwords
+4. **Quick fixes:** admin-managed colors, names and filament choices, one "I got something" button, total filament on Inventory, 8-character passwords
 5. **Making (PROPOSED):** recipes, "I assembled clickers", expected filament per spool, waste and stuck switches with a photo, then load the checked counts
 6. **Assignments (PROPOSED):** who it's for, automatic picking and splitting, deadlines, tracking, emails. Replaces the old Orders and Tasks stages.
 7. **Guides (PROPOSED):** assembly course with sign-off, print files by printer
@@ -162,13 +163,11 @@ Finish and approve one stage before starting the next.
 9. **Sales (PROPOSED):** event selling screen, cash or HCB, charts, admin only
 10. **Later ideas:** Square, slicing files automatically, AI planner, QR codes, printer integration, public donation counter
 
-### Proposed details for stages 4 to 9
+### Proposed details for stages 5 to 9
 
 These wait for the owner's approval. Where they differ from the sections above, the sections above hold until the stage is approved.
 
 - **Tabs:** admins get Home, Inventory (with History inside), Assignments, Impact (with Sales and Hours inside), Guides (with Print files inside) and People. Volunteers get Home, Guides, Impact and People.
-- **Filament choices:** a table of the brand, material and color combinations in use, edited by admins. Each choice narrows the next. PETG goes. Protopasta is PLA only, in glitter blue, white, red and green.
-- **Got something:** one button that asks where it came from. If a teammate already logged giving the same item lately, ask whether it's the same one before saving.
 - **Assembling:** takes the parts and adds the finished clickers in one save. If parts are missing, say which, and link to logging them first. There is no way to add finished clickers without using parts.
 - **Filament:** each print names its spool and takes off its grams. Weighing a spool compares it with the expected amount, and admins see the gap.
 - **Photos:** private, shrunk before upload, and required for waste and stuck switches.

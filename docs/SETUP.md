@@ -18,7 +18,7 @@ In Supabase, go to **Authentication → Sign In / Providers**.
 1. Keep "Allow new users to sign up" **on**, and the **Email** provider **on**.
 2. Turn **off** "Confirm email". The app sends no emails, so nobody could confirm. New accounts still see
    nothing until an admin approves them.
-3. In the Email provider's settings, set the minimum password length to `10`.
+3. In the Email provider's settings, set the minimum password length to `8`.
 4. Leave every other provider, such as Google, **off**. With "Confirm email" off, they aren't safe to add.
 
 ## 3. GitHub

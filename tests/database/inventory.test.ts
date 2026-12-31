@@ -187,7 +187,7 @@ describe('access', () => {
   })
 
   test('a volunteer adds a spool they have, but no other new items', async () => {
-    const full = { category_key: 'filament', name: 'Test PETG Red', brand: 'Test', material: 'PETG', color: 'Red', full_amount: 1000 }
+    const full = { category_key: 'filament', name: 'Protopasta PLA Glitter Red', brand: 'Protopasta', material: 'PLA', color: 'Glitter Red', full_amount: 1000 }
     const addAs = (details: object, holder: string | null, amount: number | null) =>
       vera.client.rpc('add_item', { details, holder, amount })
     const r = await addAs(full, V, 900)
@@ -196,6 +196,7 @@ describe('access', () => {
     const items = async () => (await sql<{ n: number }>('select count(*)::int n from items'))[0]!.n
     const before = await items()
     for (const [details, holder, amount] of [
+      [{ ...full, material: 'PETG' }, V, 900], [{ ...full, color: 'Pink' }, V, 900], // not on the team's list
       [full, O, 900], [full, null, null], [full, V, 0],
       [{ category_key: 'buds', name: 'X' }, V, 5], [{ new_category: 'Filament', name: 'X' }, V, 5], [{ ...full, new_category: 'Mine' }, V, 5],
     ] as [object, string | null, number | null][]) {

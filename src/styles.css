@@ -102,7 +102,7 @@ dialog::backdrop { background: #121010a0; }
 /* Inventory and history */
 .sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 420px; margin: 20px 0; }
 .sum div { display: grid; align-content: center; aspect-ratio: 1; border-radius: 50%; background: var(--pink); text-align: center; line-height: 1.15; }
-.sum b { font-size: 30px; font-weight: 400; line-height: 1; }
+.sum b { font-size: 26px; font-weight: 400; line-height: 1; }
 .low { margin-bottom: 16px; padding: 10px 14px; border-radius: 10px; background: var(--gold); }
 button.row { width: 100%; padding: 9px 0; border: 0; background: none; text-align: left; }
 button.row:hover .name { text-decoration: underline; }
@@ -113,7 +113,8 @@ button.row:hover .name { text-decoration: underline; }
 .bar { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--track); }
 .bar i { display: block; height: 100%; border-radius: 3px; background: var(--plum-text); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
-.color { display: grid; grid-template-columns: 1fr 64px; gap: 8px; }
+.soft a { color: var(--plum-text); }
+.dot { flex: none; width: 30px; height: 30px; border: 1px solid var(--soft); border-radius: 50%; }
 input[type='color'] { padding: 5px; }
 .foot { margin-top: 32px; text-align: center; }
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 10px; align-items: end; }
@@ -143,7 +144,7 @@ input[type='color'] { padding: 5px; }
   nav .wrap { gap: 20px; padding-inline: 26px; }
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 4px 36px; align-items: start; }
   .top { display: flex; align-items: center; gap: 32px; margin: 20px 0; }
-  .top .sum { flex: 0 0 380px; margin: 0; }
+  .top .sum { flex: 0 0 580px; grid-template-columns: repeat(5, 1fr); max-width: none; margin: 0; }
   .top .low { flex: 1; margin: 0; padding: 16px 20px; }
   .filters { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .filters .search { grid-column: span 2; }

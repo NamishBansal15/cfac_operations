@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useFilters } from '../filters.tsx'
 import { downloadCounts, downloadEverything } from '../lib/backup.ts'
 import { fullName, useInventory, type Data, type Row } from '../lib/inventory.ts'
-import { amount } from '../lib/text.ts'
+import { amount, weight } from '../lib/text.ts'
 import { Dialog, useToast } from '../parts.tsx'
 import { ItemDialog, StockList } from '../stock.tsx'
 import { ItemForm } from './ItemForm.tsx'
@@ -31,7 +31,12 @@ export function Inventory() {
     <>
       <div className="title">
         <h1>Inventory</h1>
-        {data && <button className="btn" onClick={() => setForm('add')}>Add item</button>}
+        {data && (
+          <div className="end">
+            <a className="btn alt" href="#/options">Colors and filament</a>
+            <button className="btn" onClick={() => setForm('add')}>Add item</button>
+          </div>
+        )}
       </div>
       {failed && <p className="err" role="alert">Can’t load the inventory. <button className="link" onClick={() => void load()}>Try again</button></p>}
       {!data && !failed && <p className="soft" role="status">Loading…</p>}
@@ -42,8 +47,8 @@ export function Inventory() {
         <>
           <div className="top">
             <div className="sum">
-              {data.categories.slice(0, 3).map((c) => (
-                <div key={c.key}><b className="num">{total(c.key).toLocaleString('en-US')}</b>{c.name}</div>
+              {data.categories.slice(0, 5).map((c) => (
+                <div key={c.key}><b className="num">{c.unit === 'grams' ? weight(total(c.key)) : total(c.key).toLocaleString('en-US')}</b>{c.name}</div>
               ))}
             </div>
             {low.length > 0 && (
@@ -61,7 +66,7 @@ export function Inventory() {
         <ItemDialog row={open} data={data} onClose={() => setOpenId(undefined)} onEdit={() => setForm(open)} onDone={done} />
       )}
       {data && form && form !== 'backup' && (
-        <ItemForm item={form === 'add' ? undefined : form} items={rows} {...data} onClose={() => { setForm(undefined); setOpenId(undefined) }} onDone={done} />
+        <ItemForm item={form === 'add' ? undefined : form} data={data} onClose={() => { setForm(undefined); setOpenId(undefined) }} onDone={done} />
       )}
       {data && form === 'backup' && <BackupDialog data={data} onClose={() => setForm(undefined)} />}
       {toast}

@@ -24,6 +24,10 @@ export type Waiting = { user_id: string; name: string; email: string }
 
 export type Category = { key: string; name: string; unit: 'pieces' | 'grams'; low_at: number | null; printed: boolean }
 export type ProductType = { key: string; name: string }
+/** A color admins offer for parts or switches. */
+export type Color = { id: string; kind: 'part' | 'switch'; name: string; swatch: string; active: boolean }
+/** A filament the team uses. Each spool is a separate item. */
+export type Filament = { id: string; brand: string; material: string; color: string; swatch: string; active: boolean }
 export type Item = {
   id: string
   category_key: string
@@ -66,6 +70,7 @@ export type Movement = {
   type_key: string | null
   category_key: string
   unit: Category['unit']
+  from_holder: string
   from_name: string
   to_name: string
 }

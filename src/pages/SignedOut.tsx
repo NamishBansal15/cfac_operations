@@ -94,13 +94,13 @@ export const NewPassword = () => (
     <label>
       New password
       <input name="password" type="password" autoComplete="new-password" aria-describedby="rule" required />
-      <span className="soft" id="rule">At least 10 characters</span>
+      <span className="soft" id="rule">At least 8 characters</span>
     </label>
     <label>Type it again<input name="again" type="password" autoComplete="new-password" required /></label>
   </>
 )
 
 export function checkPasswords(form: FormData): string {
-  if (String(form.get('password')).length < 10) return friendlyError({ code: 'weak_password' })
+  if (String(form.get('password')).length < 8) return friendlyError({ code: 'weak_password' })
   return form.get('password') === form.get('again') ? '' : 'The two passwords don’t match.'
 }

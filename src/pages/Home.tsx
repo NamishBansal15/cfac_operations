@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useFilters } from '../filters.tsx'
 import { PersonFlower } from '../Flower.tsx'
+import { GotSomething } from '../GotSomething.tsx'
 import { HandOver } from '../HandOver.tsx'
 import { heldBy, summary, useInventory } from '../lib/inventory.ts'
 import { useMe } from '../lib/me.ts'
@@ -10,7 +11,6 @@ import { NewStock } from '../NewStock.tsx'
 import { useToast } from '../parts.tsx'
 import { ItemDialog, StockList } from '../stock.tsx'
 import { Entry } from './History.tsx'
-import { ItemForm } from './ItemForm.tsx'
 
 /** Your own page: log what you made or got, see what you have, and undo your mistakes. */
 export function Home() {
@@ -18,7 +18,7 @@ export function Home() {
   const manage = me.can('stock.manage')
   const { data, failed, load } = useInventory()
   const filters = useFilters()
-  const [open, setOpen] = useState<'printed' | 'delivery' | 'spool' | 'hand'>()
+  const [open, setOpen] = useState<'printed' | 'got' | 'gave'>()
   const [openId, setOpenId] = useState<string>()
   const [round, setRound] = useState(0)
   const [toast, say] = useToast()
@@ -55,18 +55,16 @@ export function Home() {
       </div>
       <div className="tiles">
         <button className="tile" onClick={() => setOpen('printed')}><b>I printed something</b>Flowers and buds you made</button>
-        <button className="tile" onClick={() => setOpen('delivery')}><b>I received something</b>Switches, supplies or filament</button>
-        <button className="tile" onClick={() => setOpen('hand')}><b>Hand over</b>Give to a teammate, or get from one</button>
+        <button className="tile" onClick={() => setOpen('got')}><b>I got something</b>From a teammate, or brand new</button>
+        <button className="tile" onClick={() => setOpen('gave')}><b>I gave something</b>Hand it over to a teammate</button>
       </div>
       {failed && <p className="err" role="alert">Can’t refresh this page. <button className="link" onClick={refresh}>Try again</button></p>}
       {rows.length > 0 && <StockList data={data} rows={rows} filters={filters} person onOpen={setOpenId} />}
       <Lately round={round} onUndone={done} onFailed={say} />
 
-      {(open === 'printed' || open === 'delivery') && (
-        <NewStock key={open} data={data} kind={open} onSpool={() => setOpen('spool')} onClose={close} onDone={done} />
-      )}
-      {open === 'spool' && <ItemForm items={data.rows} {...data} onClose={close} onDone={done} />}
-      {open === 'hand' && <HandOver data={data} from={mine.id} to="" bothWays onClose={close} onDone={done} />}
+      {open === 'printed' && <NewStock data={data} kind="printed" onClose={close} onDone={done} />}
+      {open === 'got' && <GotSomething data={data} onClose={close} onDone={done} />}
+      {open === 'gave' && <HandOver data={data} from={mine.id} to="" side="gave" onClose={close} onDone={done} />}
       {item && <ItemDialog row={item} data={data} onClose={() => setOpenId(undefined)} onDone={done} />}
       {toast}
     </>
