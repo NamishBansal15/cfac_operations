@@ -141,6 +141,7 @@ These replaced the old plan for orders, tasks and an AI planner. The AI planner 
 - Matches the info packet: petal pink `#ffc2c2`, cream `#f8f3e3`, gold `#f4a00e`, ink `#121010`. Buttons are plum `#6d5088`.
 - Cinzel for headings, Forum for everything else. Both are stored in `public/fonts`.
 - Working pages are white, with pink in the header. Section headings have a line beside them.
+- The big buttons on Home have an outline, a raised edge and an arrow, so they look pressable. Keep that on any new ones.
 - Volunteers start on Home: big buttons for "I printed something", "I assembled something", "I got something", "I gave something" and "Something went wrong", then what they have and what they logged lately. Their assignments come first. Inventory and History pages are only for people with `stock.manage`. They're hidden from volunteers, not secret: the database still lets them see stock and the log. Admins get the same page as "My stuff".
 - "I got something" asks where it came from. If someone else logged that person getting the same item in the last two weeks, the app asks whether it's the same one before saving (`src/already.tsx`). Giving asks too.
 - Pop-ups close with the X, the Escape key or a tap outside. They have no Close or Cancel button.

@@ -166,9 +166,13 @@ input[type='color'] { padding: 5px; }
 .pick input[type='checkbox'] { flex: none; width: 26px; min-height: 26px; margin-right: 8px; accent-color: var(--plum); }
 
 /* Home */
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 26px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; margin: 6px 0 26px; }
 .tile { padding: 12px 14px; line-height: 1.3; border: 0; border-radius: 16px; background: var(--pink); text-align: left; }
 .tile b { display: block; font: 400 20px/1.25 Cinzel, Georgia, serif; }
+/* An outline, a raised edge and an arrow, so these look like something to press. */
+.tile { display: flex; flex-direction: column; gap: 2px; border: 2px solid var(--plum-text); box-shadow: 0 4px 0 var(--plum-text); }
+.tile::after { content: '→'; content: '→' / ''; display: grid; place-items: center; align-self: end; flex: none; width: 30px; height: 30px; margin-top: auto; border-radius: 50%; background: var(--plum); color: #fff; font: 20px/1 system-ui, sans-serif; }
+.tile:active { transform: translateY(4px); box-shadow: none; }
 dialog .tile { padding: 14px 18px; }
 .tile.oops { grid-column: 1 / -1; background: var(--cream); }
 .tile:hover b { text-decoration: underline; }
