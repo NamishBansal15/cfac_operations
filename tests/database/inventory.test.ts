@@ -69,7 +69,7 @@ describe('the log', () => {
   test('cannot be changed or deleted, even from the Supabase dashboard', async () => {
     await expect(sql('update movements set quantity = 1')).rejects.toThrow('LOG_IS_PERMANENT')
     await expect(sql('delete from movements')).rejects.toThrow('LOG_IS_PERMANENT')
-    await expect(sql('truncate movements')).rejects.toThrow('LOG_IS_PERMANENT')
+    await expect(sql('truncate movements cascade')).rejects.toThrow('LOG_IS_PERMANENT')
     await expect(sql('insert into movements (item_id, quantity, from_holder, to_holder, logged_by) values ($1, 99, $2, $3, $4)',
       [flower, V, O, admin.id])).rejects.toThrow('NOT_ENOUGH')
   })
@@ -123,7 +123,7 @@ describe('setting a count', () => {
   test('refuses everything else from a volunteer', async () => {
     await log(admin.client, flower, 5, A, V)
     const before = await rows()
-    expect((await setCount(vera.client, spool, V, 900)).error?.message).toBe('NOT_ALLOWED') // adding filament
+    expect((await setCount(vera.client, spool, V, 1001)).error?.message).toBe('NOT_ALLOWED') // more than a full spool
     expect((await setCount(otto.client, spool, V, 100)).error?.message).toBe('NOT_ALLOWED') // someone else's
     expect((await setCount(vera.client, flower, V, 1)).error?.message).toBe('NOT_ALLOWED') // parts, not filament
     expect((await setCount(admin.client, spool, V, -1)).error?.message).toBe('BAD_COUNT')
@@ -167,11 +167,14 @@ describe('items', () => {
 
 describe('access', () => {
   test('a volunteer adds new stock to themselves, and undoes their own mistakes', async () => {
-    const { data: id, error } = await log(vera.client, flower, 7, delivery, V)
+    const blue = (await admin.client.rpc('add_item', { details: { category_key: 'switches', name: 'Blue' } })).data
+    const { data: id, error } = await log(vera.client, blue, 7, delivery, V)
     expect(error).toBeNull()
-    expect(await held(flower, V)).toBe(7)
+    expect(await held(blue, V)).toBe(7)
     expect((await vera.client.rpc('reverse_movement', { movement: id })).error).toBeNull()
-    expect(await held(flower, V)).toBe(0)
+    expect(await held(blue, V)).toBe(0)
+    // What we make ourselves has to be logged as printed, so its filament is counted.
+    expect((await log(vera.client, flower, 7, delivery, V)).error?.message).toBe('NOT_ALLOWED')
   })
 
   test('a volunteer cannot add stock to others or log it any other way', async () => {

@@ -102,10 +102,11 @@ export function ItemDialog({ row, data, onClose, onEdit, onDone }: DialogProps) 
     const holder = String(form.get('holder'))
     const reason = String(form.get('note') ?? '')
     if (mode === 'count') {
-      if (!manage && n > (mine?.quantity ?? 0)) return `The app says ${amount(mine?.quantity ?? 0, 'grams')} are left. Ask an admin if there’s really more.`
+      if (filament && n > Math.max(row.full_amount!, row.total)) return `A full spool is only ${amount(row.full_amount!, 'grams')}. Weigh it without the spool itself.`
       const { data, error } = await supabase.rpc('set_count', { item: row.id, holder, counted: n, reason })
       if (error) return stockError(error)
-      return onDone(data === 0 ? 'That count was already right.' : `${row.name} is now ${amount(n, row.category.unit)}.`)
+      const off = filament ? ` That’s ${amount(Math.abs(data), 'grams')} ${data < 0 ? 'less' : 'more'} than expected.` : ''
+      return onDone(data === 0 ? 'That count was already right.' : `${row.name} is now ${amount(n, row.category.unit)}.${off}`)
     }
     const outside = mode === 'add' ? holders.find((h) => h.key === 'delivery')!.id : String(form.get('where'))
     const { error } = await supabase.rpc('log_movement', {
@@ -141,7 +142,7 @@ export function ItemDialog({ row, data, onClose, onEdit, onDone }: DialogProps) 
             <label>
               Where did it go?
               <select name="where">
-                {holders.filter((h) => h.kind === 'outside' && h.can_receive && h.key !== 'correction')
+                {holders.filter((h) => h.kind === 'outside' && h.can_receive && !['correction', 'printed', 'assembled'].includes(h.key!))
                   .map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
               </select>
             </label>

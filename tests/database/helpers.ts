@@ -31,8 +31,9 @@ export async function sql<T extends pg.QueryResultRow>(query: string, values: un
 export async function emptyDatabase() {
   // "replica" skips triggers, which is the only way to empty a log that refuses to be emptied.
   await sql(`set session_replication_role = replica;
-    delete from public.movements; delete from public.items;
+    delete from public.weighings; delete from public.movements; delete from public.batches; delete from public.items;
     delete from public.holders where kind <> 'outside'; delete from public.people;
+    update public.part_sizes set grams = null, minutes = null;
     set session_replication_role = origin;
     delete from auth.users;`)
 }

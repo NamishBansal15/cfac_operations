@@ -48,7 +48,10 @@ A finished clicker is **1 flower + 1 bud**. There are two types, each with its o
 - Parts of different types can't be mixed.
 - Flower and bud colors can differ, so a batch records the color of each.
 - Every switch color fits every clicker. A batch records which switch color it used.
-- Flowers and buds are printed from filament. Grams per part are UNCONFIRMED.
+- Flowers and buds are printed from filament. Grams and print time per part are in `part_sizes`, which admins fill in. Until then prints are logged without touching filament. The real numbers are UNCONFIRMED.
+- Each print names the spool it came from, or a teammate's own filament. A second spool is used once the first runs out.
+- Whether purple/pink flowers use two filaments is UNCONFIRMED.
+- Assembling uses parts the person holds. If some are missing, the app sends them to log those first. There's no way to add finished ones without using parts, except an admin adding an item.
 - Recipes are data that admins can edit, not values in the code.
 - Ask the project owner about anything marked UNCONFIRMED. Don't invent a value.
 
@@ -101,7 +104,7 @@ Planner rules:
 
 1. Never store a count as an editable number. Counts are the sum of the movement log.
 2. Every movement records the item, quantity, from, to, who logged it, and when.
-3. Movements are never edited or deleted. Fix a mistake with a reversing movement.
+3. Movements are never edited or deleted. Fix a mistake with a reversing movement. Everything saved in one batch is undone together.
 4. No holder can go below zero. Enforce this in the database, including when two people save at once.
 5. A production batch saves all of its movements or none of them.
 6. Quantities are positive whole numbers. Filament is in whole grams.
@@ -115,9 +118,11 @@ Planner rules:
 | Log a batch they made from materials they hold | Yes | Yes |
 | Log for someone else | Yes | No |
 | Add new stock, including filament spools | For anyone | Only to themselves |
-| Record donations, sales and losses | Yes | No |
+| Log failed prints and broken parts they hold, with a photo | Yes | Yes |
+| Record donations and sales, or losses without a photo | Yes | No |
+| See everyone's photos, weighing gaps and "how many can we make" | Yes | No |
 | Correct counts, edit items and recipes | Yes | No |
-| Update the amount left on filament they hold (down only) | Yes | Yes |
+| Update the amount left on filament they hold, up to a full spool | Yes | Yes |
 | Undo a log entry | Any | Only their own |
 | Download a backup | Yes | No |
 | Add and edit orders | Yes | No |
@@ -138,7 +143,7 @@ Planner rules:
 - Matches the info packet: petal pink `#ffc2c2`, cream `#f8f3e3`, gold `#f4a00e`, ink `#121010`. Buttons are plum `#6d5088`.
 - Cinzel for headings, Forum for everything else. Both are stored in `public/fonts`.
 - Working pages are white, with pink in the header. Section headings have a line beside them.
-- Volunteers start on Home: big buttons for "I printed something", "I got something" and "I gave something", then what they have and what they logged lately. Stage 6 adds their tasks there. Inventory and History pages are only for people with `stock.manage`. They're hidden from volunteers, not secret: the database still lets them see stock and the log. Admins get the same page as "My stuff".
+- Volunteers start on Home: big buttons for "I printed something", "I assembled something", "I got something", "I gave something" and "Something went wrong", then what they have and what they logged lately. Stage 6 adds their tasks there. Inventory and History pages are only for people with `stock.manage`. They're hidden from volunteers, not secret: the database still lets them see stock and the log. Admins get the same page as "My stuff".
 - "I got something" asks where it came from. If someone else logged that person getting the same item in the last two weeks, the app asks whether it's the same one before saving (`src/already.tsx`). Giving asks too.
 - Pop-ups close with the X, the Escape key or a tap outside. They have no Close or Cancel button.
 - Dark mode follows the device unless someone picks Light or Dark on their account page. Use the color variables in `styles.css`, never fixed colors, and check new screens in both.
@@ -156,21 +161,18 @@ Finish and approve one stage before starting the next.
 2. **Inventory:** items, movement log, counts, low-stock notices, history
 3. **People:** what each person has, give and return items
 4. **Quick fixes:** admin-managed colors, names and filament choices, one "I got something" button, total filament on Inventory, 8-character passwords
-5. **Making (PROPOSED):** recipes, "I assembled clickers", expected filament per spool, waste and stuck switches with a photo, then load the checked counts
+5. **Making:** recipes, "I assembled something", filament taken off spools, weighing gaps, waste and broken parts with a photo, "how many can we make". Loading the checked counts is still to do.
 6. **Assignments (PROPOSED):** who it's for, automatic picking and splitting, deadlines, tracking, emails. Replaces the old Orders and Tasks stages.
 7. **Guides (PROPOSED):** assembly course with sign-off, print files by printer
 8. **Impact (PROPOSED):** totals, donations and volunteer hours, with a smaller version for volunteers
 9. **Sales (PROPOSED):** event selling screen, cash or HCB, charts, admin only
 10. **Later ideas:** Square, slicing files automatically, AI planner, QR codes, printer integration, public donation counter
 
-### Proposed details for stages 5 to 9
+### Proposed details for stages 6 to 9
 
 These wait for the owner's approval. Where they differ from the sections above, the sections above hold until the stage is approved.
 
 - **Tabs:** admins get Home, Inventory (with History inside), Assignments, Impact (with Sales and Hours inside), Guides (with Print files inside) and People. Volunteers get Home, Guides, Impact and People.
-- **Assembling:** takes the parts and adds the finished clickers in one save. If parts are missing, say which, and link to logging them first. There is no way to add finished clickers without using parts.
-- **Filament:** each print names its spool and takes off its grams. Weighing a spool compares it with the expected amount, and admins see the gap.
-- **Photos:** private, shrunk before upload, and required for waste and stuck switches.
 - **Course:** steps, videos by link, a short quiz, and a photo of a first clicker that an admin approves. Needed to log assembled clickers only.
 - **Hours:** hands-on time from what someone printed or assembled, not the time a printer runs alone. An admin approves them.
 - **Print files:** profiles pick printers from a list, so each person sees files for theirs. Files are sliced by hand for each printer model.

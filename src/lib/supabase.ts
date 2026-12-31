@@ -73,6 +73,19 @@ export type Movement = {
   from_holder: string
   from_name: string
   to_name: string
+  /** Set when several rows were saved, and are undone, together. Others' batches are hidden from volunteers. */
+  batch: 'printed' | 'assembled' | 'problem' | null
+  photo: string | null
+}
+export type WeighIn = {
+  id: number
+  logged_at: string
+  expected: number
+  counted: number
+  missing: number
+  item_name: string
+  holder_name: string
+  logged_by_name: string
 }
 
 /** Reads a whole table. Supabase returns at most 1,000 rows at a time and doesn't say when it stops. */

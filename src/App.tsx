@@ -3,6 +3,7 @@ import { MeContext, useLogin, type Me } from './lib/me.ts'
 import { useRoute } from './lib/route.ts'
 import { supabase } from './lib/supabase.ts'
 import { Account } from './pages/Account.tsx'
+import { Checks } from './pages/Checks.tsx'
 import { History } from './pages/History.tsx'
 import { Home } from './pages/Home.tsx'
 import { Inventory } from './pages/Inventory.tsx'
@@ -59,8 +60,8 @@ export function App() {
   const onAccount = route.path === '/account'
   const personId = route.path.match(/^\/people\/([^/]+)$/)?.[1]
   const pages = pagesFor(login.me)
-  // Opened from Inventory, so it has no tab of its own.
-  const onOptions = route.path === '/options' && login.me.can('stock.manage')
+  // Opened from Inventory, so these have no tab of their own.
+  const Extra = login.me.can('stock.manage') ? { '/options': Options, '/checks': Checks }[route.path] : undefined
   const page = pages.find((p) => p.path === (personId ? '/people' : route.path)) ?? pages[0]!
   return (
     <MeContext value={login.me}>
@@ -80,7 +81,7 @@ export function App() {
           ))}
         </div>
       </nav>
-      <main className="wrap">{onAccount ? <Account /> : personId ? <PersonPage key={personId} id={personId} /> : onOptions ? <Options /> : <page.Page />}</main>
+      <main className="wrap">{onAccount ? <Account /> : personId ? <PersonPage key={personId} id={personId} /> : Extra ? <Extra /> : <page.Page />}</main>
     </MeContext>
   )
 }

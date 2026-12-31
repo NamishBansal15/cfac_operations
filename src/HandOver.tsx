@@ -3,7 +3,7 @@ import { AlreadyQuestion, NOTHING_NEW, useAlready } from './already.tsx'
 import { fullName, heldBy, type Data } from './lib/inventory.ts'
 import { useMe } from './lib/me.ts'
 import { supabase } from './lib/supabase.ts'
-import { amount, counted, stockError } from './lib/text.ts'
+import { amount, counted, savingError } from './lib/text.ts'
 import { FormError, useSubmit } from './pages/SignedOut.tsx'
 import { Dialog } from './parts.tsx'
 import { asThings, pickedFrom, PickList, type Chosen } from './PickList.tsx'
@@ -73,7 +73,7 @@ export function HandOver({ data, from: firstFrom, to: firstTo, item, side, onClo
       things: asThings(saving, chosen),
     })
     // Safe to press again: the request ID stops it from saving twice.
-    if (error) return error.code ? stockError(error) : 'The connection dropped. Press the button again, and it won’t be counted twice.'
+    if (error) return savingError(error)
     onDone(`${counted(saving.length, 'items')} went from ${name(from)} to ${name(to)}.`)
   })
 

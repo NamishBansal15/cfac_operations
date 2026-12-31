@@ -5,6 +5,7 @@ import { useMe } from '../lib/me.ts'
 import { supabase, type Category, type Holder, type Movement, type ProductType } from '../lib/supabase.ts'
 import { amount, stockError } from '../lib/text.ts'
 import { useToast } from '../parts.tsx'
+import { PhotoButton } from '../Photo.tsx'
 
 const PAGE = 30
 const when = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -130,11 +131,11 @@ export function Entry({ m, onUndo }: { m: Movement; onUndo: () => Promise<void> 
         {(m.reversed || m.reverses) && <span className="tag">{m.reverses ? 'Undo' : 'Undone'}</span>}
         <small>{[m.theme, m.type_key, m.category_key === 'filament' ? '' : m.category_key.startsWith('c_') ? '' : m.category_key].filter(Boolean).join(' ')}</small>
         </div>
-        <div>{m.from_name} → {m.to_name}{m.note && <div>“{m.note}”</div>}</div>
+        <div>{m.from_name} → {m.to_name}{m.note && <div>“{m.note}”</div>}{m.photo && <PhotoButton path={m.photo} />}</div>
         <small>{when.format(new Date(m.logged_at))}, by {m.logged_by_name}</small>
       </div>
       {canUndo && (asking
-        ? <button key="yes" className="btn danger" disabled={busy} onClick={async () => { setBusy(true); await onUndo(); setBusy(false); setAsking(false) }}>Yes, undo</button>
+        ? <button key="yes" className="btn danger" disabled={busy} onClick={async () => { setBusy(true); await onUndo(); setBusy(false); setAsking(false) }}>{m.batch ? 'Yes, undo all of it' : 'Yes, undo'}</button>
         : <button key="ask" className="btn alt" onClick={() => setAsking(true)} aria-label={`Undo ${amount(m.quantity, m.unit)} ${m.item_name}`}>Undo</button>)}
     </li>
   )

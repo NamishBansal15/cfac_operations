@@ -12,7 +12,7 @@
   },
   "realtime": { "enabled": false },
   "studio": { "enabled": false },
-  "storage": { "enabled": false },
+  "storage": { "enabled": true, "file_size_limit": "2MiB" },
   "analytics": { "enabled": false },
   "local_smtp": { "enabled": false },
   "auth": {

@@ -12,6 +12,9 @@
 | `items` | Each thing we count: color, theme, type, brand, full amount, low level | One row per thing. A filament spool is its own item. |
 | `colors`, `filaments` | The colors and filaments the forms offer | Admins change these without a code change. Items keep their own copy, so removing one never touches stock. Renaming one renames its items. |
 | `holders` | Every person, plus "outside" ones such as New stock, Used, Donated and Lost | Each movement has a from and a to. A place such as Storage can be added as a row. |
+| `recipe_parts`, `part_sizes` | What goes into a clicker or spinner, and the grams and minutes one part takes | Data, so a recipe can change without a code change. |
+| `batches` | One save of printing, assembling or a problem | Ties its rows in the log together, so they're undone together. Problems also keep a photo's name. |
+| `weighings` | Each time a spool was weighed: expected and found | Shows filament that went missing. |
 | `movements` | The log: item, quantity, from, to, who logged it, when, note | The only record of stock. Counts are added up from it. |
 
 Emails and passwords are not in these tables. Supabase's login system holds them.
@@ -34,7 +37,7 @@ everything that left. The `holdings` view adds that up each time.
 - **"Fix a count" doesn't change a count.** It logs the difference between the log and what someone counted.
 
 The app writes to the log only through `log_movement()`, `set_count()`, `reverse_movement()`, `add_item()`,
-`hand_over()` and `log_new_stock()`. The last one saves several printed or received things at once, and works like a
+`hand_over()`, `log_new_stock()`, `log_prints()`, `assemble()` and `log_problem()`. `log_new_stock()` saves several new things at once, and works like a
 hand-over if Save is pressed twice.
 
 ## Hand-overs
@@ -43,6 +46,17 @@ A hand-over is ordinary movements with a person on both sides. `hand_over()` sav
 volunteer must be the giver or the receiver. A filament spool moves whole, with whatever is left on it. Each
 hand-over has a `request_id`, so pressing Save again after a bad connection can't log it twice. Nothing new can
 go to a deactivated person, and only an admin can collect what they still have.
+
+## Making things
+
+`log_prints()` adds the parts someone printed and takes the grams off the spools they used. `assemble()` uses up a
+flower, a bud and, for clickers, a switch, and adds the finished ones. `log_problem()` takes out failed prints and
+broken parts. Each saves everything or nothing, and pressing Save twice counts once.
+
+Volunteers can't log flowers, buds or finished ones as "New stock", because that would skip the filament.
+
+Photos are in a private Supabase Storage bucket called `proof`. Each person can only add to their own folder, nobody
+can replace or delete a photo from the app, and only that person and admins can open it.
 
 ## Who can do what
 
@@ -59,7 +73,10 @@ The database checks every request itself. Hiding a button in the app is only a c
 | Add new stock, including filament spools | No | Only to themselves | Yes, to anyone |
 | Change which colors and filaments are offered | No | No | Yes |
 | Take stock out, fix counts, add and edit other items | No | No | Yes |
-| Lower the amount left on filament they hold | No | Yes | Yes |
+| Print and assemble, or log a problem with a photo | No | Only for themselves | Yes, for anyone |
+| See photos, batches and weighings | No | Only their own | Yes |
+| Set grams and print time | No | No | Yes |
+| Change the amount left on filament they hold, up to a full spool | No | Yes | Yes |
 | Hand over things to or from themselves | No | Yes | Yes |
 | Log a hand-over between two other people | No | No | Yes |
 | Undo a log entry | No | Only their own | Yes |

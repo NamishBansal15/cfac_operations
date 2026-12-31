@@ -15,7 +15,7 @@ export function GotSomething({ data, onClose, onDone }: Props) {
   const mine = data.holders.find((h) => h.person_id === me.person.id)!.id
   const shared = { data, onClose, onDone }
   if (from === 'team') return <HandOver {...shared} from="" to={mine} side="got" />
-  if (from === 'new') return <NewStock {...shared} kind="delivery" onSpool={() => setFrom('spool')} />
+  if (from === 'new') return <NewStock {...shared} onSpool={() => setFrom('spool')} />
   if (from === 'spool') return <ItemForm {...shared} />
   return (
     <Dialog title="I got something" onClose={onClose}>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Assembled } from '../Assembled.tsx'
 import { useFilters } from '../filters.tsx'
 import { PersonFlower } from '../Flower.tsx'
 import { GotSomething } from '../GotSomething.tsx'
@@ -7,8 +8,9 @@ import { heldBy, summary, useInventory } from '../lib/inventory.ts'
 import { useMe } from '../lib/me.ts'
 import { supabase, type Movement } from '../lib/supabase.ts'
 import { stockError } from '../lib/text.ts'
-import { NewStock } from '../NewStock.tsx'
 import { useToast } from '../parts.tsx'
+import { Printed } from '../Printed.tsx'
+import { Problem } from '../Problem.tsx'
 import { ItemDialog, StockList } from '../stock.tsx'
 import { Entry } from './History.tsx'
 
@@ -18,7 +20,7 @@ export function Home() {
   const manage = me.can('stock.manage')
   const { data, failed, load } = useInventory()
   const filters = useFilters()
-  const [open, setOpen] = useState<'printed' | 'got' | 'gave'>()
+  const [open, setOpen] = useState<'printed' | 'assembled' | 'got' | 'gave' | 'problem'>()
   const [openId, setOpenId] = useState<string>()
   const [round, setRound] = useState(0)
   const [toast, say] = useToast()
@@ -55,14 +57,18 @@ export function Home() {
       </div>
       <div className="tiles">
         <button className="tile" onClick={() => setOpen('printed')}><b>I printed something</b>Flowers and buds you made</button>
+        <button className="tile" onClick={() => setOpen('assembled')}><b>I assembled something</b>Finished clickers and spinners</button>
         <button className="tile" onClick={() => setOpen('got')}><b>I got something</b>From a teammate, or brand new</button>
         <button className="tile" onClick={() => setOpen('gave')}><b>I gave something</b>Hand it over to a teammate</button>
+        <button className="tile oops" onClick={() => setOpen('problem')}><b>Something went wrong</b>Failed prints, stuck or broken parts</button>
       </div>
       {failed && <p className="err" role="alert">Can’t refresh this page. <button className="link" onClick={refresh}>Try again</button></p>}
       {rows.length > 0 && <StockList data={data} rows={rows} filters={filters} person onOpen={setOpenId} />}
       <Lately round={round} onUndone={done} onFailed={say} />
 
-      {open === 'printed' && <NewStock data={data} kind="printed" onClose={close} onDone={done} />}
+      {open === 'printed' && <Printed data={data} onClose={close} onDone={done} />}
+      {open === 'assembled' && <Assembled data={data} onSaved={(message) => { say(message); refresh() }} onClose={close} onDone={done} />}
+      {open === 'problem' && <Problem data={data} onClose={close} onDone={done} />}
       {open === 'got' && <GotSomething data={data} onClose={close} onDone={done} />}
       {open === 'gave' && <HandOver data={data} from={mine.id} to="" side="gave" onClose={close} onDone={done} />}
       {item && <ItemDialog row={item} data={data} onClose={() => setOpenId(undefined)} onDone={done} />}

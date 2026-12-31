@@ -23,7 +23,7 @@ export function downloadCounts(rows: Row[]) {
 export async function downloadEverything() {
   // The log comes first. Anything it mentions already exists by the time the other tables are read.
   const movements = await readAll('movements', '*', ['id'])
-  const [people, roles, role_permissions, categories, product_types, items, holders, colors, filaments] = await Promise.all([
+  const [people, roles, role_permissions, categories, product_types, items, holders, colors, filaments, recipe_parts, part_sizes, batches, weighings] = await Promise.all([
     readAll('people', 'id, name, role_key, skills, equipment, active, created_at', ['id']),
     readAll('roles', '*', ['key']),
     readAll('role_permissions', '*', ['role_key', 'permission']),
@@ -33,7 +33,11 @@ export async function downloadEverything() {
     readAll('holders', '*', ['id']),
     readAll('colors', '*', ['id']),
     readAll('filaments', '*', ['id']),
+    readAll('recipe_parts', '*', ['type_key', 'category_key']),
+    readAll('part_sizes', '*', ['type_key', 'category_key']),
+    readAll('batches', '*', ['id']),
+    readAll('weighings', '*', ['id']),
   ])
-  const tables = { roles, role_permissions, people, categories, product_types, items, holders, movements, colors, filaments }
+  const tables = { roles, role_permissions, people, categories, product_types, items, holders, movements, colors, filaments, recipe_parts, part_sizes, batches, weighings }
   download(JSON.stringify({ made_at: new Date().toISOString(), tables }, null, 1), 'application/json', 'backup.json')
 }

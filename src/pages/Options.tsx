@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { readColors, readFilaments } from '../lib/inventory.ts'
+import { readColors, readFilaments, readSizes } from '../lib/inventory.ts'
+import type { PartSize } from '../lib/make.ts'
 import { supabase, type Color, type Filament } from '../lib/supabase.ts'
-import { friendlyError } from '../lib/text.ts'
+import { counted, friendlyError } from '../lib/text.ts'
 import { Dialog, useToast } from '../parts.tsx'
 import { FormError, useSubmit } from './SignedOut.tsx'
 
@@ -9,16 +10,19 @@ type Kind = Color['kind'] | 'filament'
 type Option = Partial<Color> & Partial<Filament>
 const nameOf = (o: Option) => o.name ?? `${o.brand} ${o.material} ${o.color}`
 
+const partName = (s: PartSize) => `${s.type_key[0]!.toUpperCase()}${s.type_key.slice(1)} ${counted(1, s.category_key).slice(2)}`
+
 /** Which colors and filaments the forms offer. Only for people who manage stock. */
 export function Options() {
-  const [lists, setLists] = useState<{ colors: Color[]; filaments: Filament[] }>()
+  const [lists, setLists] = useState<{ colors: Color[]; filaments: Filament[]; sizes: PartSize[] }>()
+  const [size, setSize] = useState<PartSize>()
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<{ kind: Kind; option?: Option }>()
   const [toast, say] = useToast()
   const load = useCallback(async () => {
     try {
-      const [colors, filaments] = await Promise.all([readColors(), readFilaments()])
-      setLists({ colors, filaments })
+      const [colors, filaments, sizes] = await Promise.all([readColors(), readFilaments(), readSizes()])
+      setLists({ colors, filaments, sizes })
       setFailed(false)
     } catch {
       setFailed(true)
@@ -58,12 +62,25 @@ export function Options() {
           {section('part', 'Flowers and buds', 'Add a color')}
           {section('filament', 'Filament', 'Add a filament')}
           {section('switch', 'Switches', 'Add a switch color')}
+          <section>
+            <h2>Grams and print time</h2>
+            <p className="soft">For one part, from your slicer. Once the grams are in, printing takes filament off people’s spools.</p>
+            <div className="list">
+              {lists.sizes.map((s) => (
+                <button key={partName(s)} className="row" aria-label={`Edit ${partName(s)}`} onClick={() => setSize(s)}>
+                  <span className="grow"><span className="name">{partName(s)}</span><small>{s.grams ? `${s.grams} g` : 'No grams yet'} · {s.minutes ? `${s.minutes} min` : 'no time yet'}</small></span>
+                  <span className="link" aria-hidden="true">Edit</span>
+                </button>
+              ))}
+            </div>
+          </section>
         </>
       )}
       {open && lists && (
         <OptionForm {...open} all={all(open.kind)} brands={[...new Set(lists.filaments.map((f) => f.brand))]} onClose={() => setOpen(undefined)}
           onDone={(message) => { setOpen(undefined); say(message); void load() }} />
       )}
+      {size && <SizeForm size={size} onClose={() => setSize(undefined)} onDone={(message) => { setSize(undefined); say(message); void load() }} />}
       {toast}
     </>
   )
@@ -124,6 +141,27 @@ function OptionForm({ kind, option, all, brands, onClose, onDone }: FormProps) {
           <FormError>{remove.error}</FormError>
         </form>
       )}
+    </Dialog>
+  )
+}
+
+function SizeForm({ size, onClose, onDone }: { size: PartSize; onClose: () => void; onDone: (message: string) => void }) {
+  const { busy, error, onSubmit } = useSubmit(async (form) => {
+    const number = (name: string) => (form.get(name) === '' ? null : Number(form.get(name)))
+    const { data, error } = await supabase.from('part_sizes').update({ grams: number('grams'), minutes: number('minutes') })
+      .eq('category_key', size.category_key).eq('type_key', size.type_key).select('type_key')
+    if (error) return friendlyError(error)
+    return data.length === 1 ? onDone(`${partName(size)} was saved.`) : 'That wasn’t saved. You may no longer be an admin.'
+  })
+  return (
+    <Dialog title={partName(size)} onClose={onClose}>
+      <form onSubmit={onSubmit}>
+        <label>Grams for one<input name="grams" type="number" inputMode="decimal" min="0.01" max="1000" step="0.01" defaultValue={size.grams ?? ''} /></label>
+        <label>Minutes to print one<input name="minutes" type="number" inputMode="decimal" min="0.1" max="10000" step="0.1" defaultValue={size.minutes ?? ''} /></label>
+        <p className="soft">If your slicer shows a whole plate, divide by how many are on it. This only changes prints logged from now on.</p>
+        <FormError>{error}</FormError>
+        <div className="end"><button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>
+      </form>
     </Dialog>
   )
 }

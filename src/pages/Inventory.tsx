@@ -33,6 +33,7 @@ export function Inventory() {
         <h1>Inventory</h1>
         {data && (
           <div className="end">
+            <a className="btn alt" href="#/checks">Checks</a>
             <a className="btn alt" href="#/options">Colors and filament</a>
             <button className="btn" onClick={() => setForm('add')}>Add item</button>
           </div>
@@ -79,7 +80,7 @@ function BackupDialog({ data, onClose }: { data: Data; onClose: () => void }) {
   return (
     <Dialog title="Download backup" onClose={onClose}>
       <form onSubmit={onSubmit}>
-        <p>Save both files somewhere private, such as your team’s Google Drive. They include people’s names, but no emails.</p>
+        <p>Save both files somewhere private, such as your team’s Google Drive. They include people’s names, but no emails. Photos aren’t included.</p>
         <button type="button" className="btn" onClick={() => downloadCounts(data.rows)}>Counts, as a spreadsheet</button>
         <button className="btn" disabled={busy}>{busy ? 'Getting everything…' : 'Everything, for restoring'}</button>
         <FormError>{error}</FormError>

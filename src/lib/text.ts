@@ -12,13 +12,16 @@ export function friendlyError(error: { message?: string; code?: string; details?
   switch (error.message) {
     case 'NOT_ENOUGH':
       // A hand-over has several items, so the database says which one ran short.
-      if (error.hint) return `There are only ${Number(error.details).toLocaleString('en-US')} of “${error.hint}” to hand over. Someone may have just moved some.`
+      if (error.hint) return `There are only ${Number(error.details).toLocaleString('en-US')} of “${error.hint}” left. Someone may have just moved some.`
       return Number(error.details) > 0
         ? `They only have ${Number(error.details).toLocaleString('en-US')}.`
         : 'They don’t have any of that right now.'
     case 'NOT_ALLOWED': return 'Only an admin can do that.'
     case 'NOT_ACTIVE': return 'That person has been deactivated, so they can’t be given anything.'
     case 'ALREADY_SAVED': return 'Your first try did save. Check what was logged, then start again for anything else.'
+    case 'SPOOL_NEEDED': return 'Choose which filament you used.'
+    case 'SPOOL_SHORT': return `Those spools are ${error.details} g short. Add another one, or weigh yours first.`
+    case 'PHOTO_NEEDED': return 'Add a photo first.'
     case 'STILL_IN_STOCK': return 'Someone still has this. Its count has to be zero first.'
   }
   switch (error.code) {
@@ -38,6 +41,10 @@ export function friendlyError(error: { message?: string; code?: string; details?
 /** Like friendlyError, but if the connection dropped, warns that the change may have been saved. */
 export const stockError = (error: { message?: string; code?: string; details?: string | null; hint?: string | null } | null): string =>
   error && !error.code ? 'The connection dropped, so this may or may not have saved. Check what was logged before trying again.' : friendlyError(error)
+
+/** For forms whose request ID makes it safe to press Save again. */
+export const savingError = (error: { message?: string; code?: string; details?: string | null; hint?: string | null }): string =>
+  error.code ? friendlyError(error) : 'The connection dropped. Press the button again, and it won’t be counted twice.'
 
 export const amount = (n: number, unit: string) => n.toLocaleString('en-US') + (unit === 'grams' ? ' g' : '')
 
