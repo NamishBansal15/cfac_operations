@@ -3,13 +3,17 @@ import { MeContext, useLogin, type Me } from './lib/me.ts'
 import { useRoute } from './lib/route.ts'
 import { supabase } from './lib/supabase.ts'
 import { Account } from './pages/Account.tsx'
+import { Assignments } from './pages/Assignments.tsx'
 import { Checks } from './pages/Checks.tsx'
+import { Guides } from './pages/Guides.tsx'
 import { History } from './pages/History.tsx'
 import { Home } from './pages/Home.tsx'
+import { Impact } from './pages/Impact.tsx'
 import { Inventory } from './pages/Inventory.tsx'
 import { People } from './pages/People.tsx'
 import { Options } from './pages/Options.tsx'
 import { PersonPage } from './pages/Person.tsx'
+import { Sales } from './pages/Sales.tsx'
 import { Cover, SignIn, SignUp } from './pages/SignedOut.tsx'
 
 // Later stages add their page here. People who manage stock start on Inventory, and everyone else on Home.
@@ -17,11 +21,15 @@ const pagesFor = (me: Me) => me.can('stock.manage')
   ? [
       { path: '/inventory', name: 'Inventory', Page: Inventory },
       { path: '/mine', name: 'My stuff', Page: Home },
+      { path: '/assignments', name: 'Assignments', Page: Assignments },
+      { path: '/guides', name: 'Guides', Page: Guides },
+      { path: '/impact', name: 'Impact', Page: Impact },
       { path: '/people', name: 'People', Page: People },
-      { path: '/history', name: 'History', Page: History },
     ]
   : [
       { path: '/mine', name: 'Home', Page: Home },
+      { path: '/guides', name: 'Guides', Page: Guides },
+      { path: '/impact', name: 'Impact', Page: Impact },
       { path: '/people', name: 'People', Page: People },
     ]
 
@@ -60,9 +68,15 @@ export function App() {
   const onAccount = route.path === '/account'
   const personId = route.path.match(/^\/people\/([^/]+)$/)?.[1]
   const pages = pagesFor(login.me)
-  // Opened from Inventory, so these have no tab of their own.
-  const Extra = login.me.can('stock.manage') ? { '/options': Options, '/checks': Checks }[route.path] : undefined
-  const page = pages.find((p) => p.path === (personId ? '/people' : route.path)) ?? pages[0]!
+  // Opened from another page, so these have no tab of their own.
+  const extra = {
+    '/options': { Page: Options, needs: 'stock.manage', tab: '/inventory' },
+    '/checks': { Page: Checks, needs: 'stock.manage', tab: '/inventory' },
+    '/history': { Page: History, needs: 'stock.manage', tab: '/inventory' },
+    '/sales': { Page: Sales, needs: 'sales.manage', tab: '/impact' },
+  }[route.path]
+  const Extra = extra && login.me.can(extra.needs) ? extra : undefined
+  const page = pages.find((p) => p.path === (personId ? '/people' : Extra?.tab ?? route.path)) ?? pages[0]!
   return (
     <MeContext value={login.me}>
       <header>
@@ -81,7 +95,7 @@ export function App() {
           ))}
         </div>
       </nav>
-      <main className="wrap">{onAccount ? <Account /> : personId ? <PersonPage key={personId} id={personId} /> : Extra ? <Extra /> : <page.Page />}</main>
+      <main className="wrap">{onAccount ? <Account /> : personId ? <PersonPage key={personId} id={personId} /> : Extra ? <Extra.Page /> : <page.Page />}</main>
     </MeContext>
   )
 }

@@ -2,35 +2,40 @@ import { useCallback, useEffect, useState } from 'react'
 import { PersonFlower } from '../Flower.tsx'
 import { heldBy, summary, useInventory } from '../lib/inventory.ts'
 import { PERSON_COLUMNS, useMe } from '../lib/me.ts'
-import { supabase, type Account, type Person, type Waiting } from '../lib/supabase.ts'
+import { supabase, type Account, type Person, type Printer, type Waiting } from '../lib/supabase.ts'
+import { readPlanning } from '../lib/tasks.ts'
 import { friendlyError, splitList } from '../lib/text.ts'
 import { Dialog, useToast } from '../parts.tsx'
 import { FormError, useSubmit } from './SignedOut.tsx'
 
-type Row = Person & { account?: Account }
+type Row = Person & { account?: Account; printers: string[] }
 
 export function People() {
   const { roles, can, reload: reloadMe } = useMe()
   const manage = can('people.manage')
   const [people, setPeople] = useState<Row[]>()
   const [waiting, setWaiting] = useState<Waiting[]>([])
+  const [printers, setPrinters] = useState<Printer[]>([])
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<Row | Waiting>()
   const stock = useInventory().data
   const [toast, setMessage] = useToast()
 
   const load = useCallback(async () => {
+    const planning = readPlanning().catch(() => null)
     const [list, accounts, asking] = await Promise.all([
       supabase.from('people').select(PERSON_COLUMNS).order('name').returns<Person[]>(),
       manage ? supabase.rpc('people_accounts') : { data: [], error: null },
       manage ? supabase.rpc('people_waiting') : { data: [], error: null },
     ])
-    const bad = list.error || accounts.error || asking.error
+    const rest = await planning
+    const bad = list.error || accounts.error || asking.error || !rest
     setFailed(Boolean(bad))
     if (bad || !list.data) return
     setWaiting(asking.data as Waiting[])
     const byPerson = new Map((accounts.data as Account[]).map((a) => [a.person_id, a]))
-    setPeople(list.data.map((p) => ({ ...p, account: byPerson.get(p.id) })))
+    setPrinters(rest.printers.filter((p) => p.active))
+    setPeople((list.data as Person[]).map((p) => ({ ...p, account: byPerson.get(p.id), printers: rest.owned.filter((o) => o.person_id === p.id).map((o) => o.printer_id) })))
   }, [manage])
   useEffect(() => void load(), [load])
 
@@ -80,19 +85,19 @@ export function People() {
           <h2>{title}</h2>
           <ul className="list">
             {rows.map((p) => (
-              <PersonRow key={p.id} person={p} has={has(p)} manage={manage} onEdit={() => setOpen(p)} />
+              <PersonRow key={p.id} person={p} printers={printers.filter((x) => p.printers.includes(x.id)).map((x) => x.name)} has={has(p)} manage={manage} onEdit={() => setOpen(p)} />
             ))}
           </ul>
         </section>
       ) : null)}
       {open && !('id' in open) && <ReviewDialog waiting={open} onClose={() => setOpen(undefined)} onDone={done} />}
-      {open && 'id' in open && <EditDialog person={open} has={has(open)} skills={skills} onClose={() => setOpen(undefined)} onDone={done} />}
+      {open && 'id' in open && <EditDialog person={open} has={has(open)} skills={skills} printers={printers} onClose={() => setOpen(undefined)} onDone={done} />}
       {toast}
     </>
   )
 }
 
-function PersonRow({ person, has, manage, onEdit }: { person: Row; has: string; manage: boolean; onEdit: () => void }) {
+function PersonRow({ person, printers, has, manage, onEdit }: { person: Row; printers: string[]; has: string; manage: boolean; onEdit: () => void }) {
   return (
     <li className="row">
       <a className="person" href={`#/people/${person.id}`} aria-label={`See what ${person.name} has`}>
@@ -102,7 +107,7 @@ function PersonRow({ person, has, manage, onEdit }: { person: Row; has: string; 
           <div>{has || 'Nothing right now'}</div>
           {person.account && <div className="soft">{person.account.email}</div>}
           {person.skills.length > 0 && <div className="soft">{person.skills.join(', ')}</div>}
-          {person.equipment.length > 0 && <div className="soft">Has {person.equipment.join(', ')}</div>}
+          {printers.length + person.equipment.length > 0 && <div className="soft">Has {[...printers, ...person.equipment].join(', ')}</div>}
         </div>
       </a>
       {manage && (
@@ -197,11 +202,12 @@ function ReviewDialog({ waiting, onClose, onDone }: { waiting: Waiting; onClose:
   )
 }
 
-type EditProps = { person: Row; has: string; skills: string[]; onClose: () => void; onDone: (message: string) => void }
+type EditProps = { person: Row; has: string; skills: string[]; printers: Printer[]; onClose: () => void; onDone: (message: string) => void }
 
-function EditDialog({ person, has, skills: known, onClose, onDone }: EditProps) {
+function EditDialog({ person, has, skills: known, printers, onClose, onDone }: EditProps) {
   const me = useMe()
   const [skills, setSkills] = useState(person.skills)
+  const [owned, setOwned] = useState(person.printers)
   const [confirming, setConfirming] = useState(false)
 
   const save = async (changes: Partial<Person>) => {
@@ -220,8 +226,16 @@ function EditDialog({ person, has, skills: known, onClose, onDone }: EditProps) 
       role_key: String(form.get('role')),
       skills,
       equipment: splitList(String(form.get('equipment'))),
+      print_hours: Number(form.get('print_hours')) || null,
     })
     if (problem) return problem
+    const added = owned.filter((id) => !person.printers.includes(id))
+    const removed = person.printers.filter((id) => !owned.includes(id))
+    const [more, fewer] = await Promise.all([
+      added.length ? supabase.from('person_printers').upsert(added.map((printer_id) => ({ person_id: person.id, printer_id })), { ignoreDuplicates: true }) : { error: null },
+      removed.length ? supabase.from('person_printers').delete().eq('person_id', person.id).in('printer_id', removed) : { error: null },
+    ])
+    if (more.error || fewer.error) return friendlyError(more.error ?? fewer.error)
     onDone(`${name} was updated.`)
   })
   const [password, setPassword] = useState('')
@@ -245,7 +259,18 @@ function EditDialog({ person, has, skills: known, onClose, onDone }: EditProps) 
         <label>Name<input name="name" defaultValue={person.name} maxLength={80} autoComplete="off" required /></label>
         <RolePicker value={person.role_key} />
         <SkillPicker known={known} value={skills} onChange={setSkills} />
-        <label>Equipment<input name="equipment" defaultValue={person.equipment.join(', ')} placeholder="3D printer, car" /></label>
+        <fieldset>
+          <legend>Printers</legend>
+          {printers.length === 0 && <p className="soft">Add your printers first, under Inventory, then “Colors and settings”.</p>}
+          <div className="chips">
+            {printers.map((p) => (
+              <button key={p.id} type="button" className="chip" aria-pressed={owned.includes(p.id)}
+                onClick={() => setOwned(owned.includes(p.id) ? owned.filter((id) => id !== p.id) : [...owned, p.id])}>{p.name}</button>
+            ))}
+          </div>
+        </fieldset>
+        {owned.length > 0 && <label>Hours a day they can print (optional)<input name="print_hours" type="number" inputMode="decimal" min="0.5" max="24" step="0.5" defaultValue={person.print_hours ?? ''} /></label>}
+        <label>Other equipment<input name="equipment" defaultValue={person.equipment.join(', ')} placeholder="Car, soldering iron" /></label>
         <FormError>{error}</FormError>
         <div className="end">
           <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>

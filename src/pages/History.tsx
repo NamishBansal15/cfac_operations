@@ -89,6 +89,7 @@ export function History() {
 
   return (
     <>
+      <a className="link" href="#/inventory">← Inventory</a>
       <h1>History</h1>
       <p className="soft">Every change, newest first. Nothing here can be edited or deleted.</p>
       <div className="filters">

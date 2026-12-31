@@ -26,7 +26,9 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   }
 
   return (
-    <dialog ref={ref} aria-labelledby="dialog-title" onClose={onClose} onChange={() => { typed.current = true }}
+    <dialog ref={ref} aria-labelledby="dialog-title"
+      // A pop-up opened from this one, such as a photo, also reports its closing here.
+      onClose={(e) => { if (e.target === ref.current) onClose() }} onChange={() => { typed.current = true }}
       onMouseDown={(e) => { pressedOutside.current = outside(e) }} onClick={onClick}>
       <div className="head">
         <h2 id="dialog-title" ref={heading} tabIndex={-1}>{title}</h2>

@@ -13,7 +13,7 @@ type State =
 export const MeContext = createContext<Me | null>(null)
 export const useMe = () => useContext(MeContext)!
 
-export const PERSON_COLUMNS = 'id, user_id, name, role_key, skills, equipment, active'
+export const PERSON_COLUMNS = 'id, user_id, name, role_key, skills, equipment, active, print_hours'
 
 export function useLogin(): State & { retry: () => void } {
   // undefined means we haven't checked yet; null means signed out.

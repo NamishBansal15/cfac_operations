@@ -23,8 +23,8 @@ export function downloadCounts(rows: Row[]) {
 export async function downloadEverything() {
   // The log comes first. Anything it mentions already exists by the time the other tables are read.
   const movements = await readAll('movements', '*', ['id'])
-  const [people, roles, role_permissions, categories, product_types, items, holders, colors, filaments, recipe_parts, part_sizes, batches, weighings] = await Promise.all([
-    readAll('people', 'id, name, role_key, skills, equipment, active, created_at', ['id']),
+  const [people, roles, role_permissions, categories, product_types, items, holders, colors, filaments, recipe_parts, part_sizes, batches, weighings, settings, printers, person_printers, assignments, tasks, task_work, deliveries, course_steps, quiz_questions, course_progress, print_files, hours, sales] = await Promise.all([
+    readAll('people', 'id, name, role_key, skills, equipment, active, print_hours, created_at', ['id']),
     readAll('roles', '*', ['key']),
     readAll('role_permissions', '*', ['role_key', 'permission']),
     readAll('categories', '*', ['key']),
@@ -37,7 +37,20 @@ export async function downloadEverything() {
     readAll('part_sizes', '*', ['type_key', 'category_key']),
     readAll('batches', '*', ['id']),
     readAll('weighings', '*', ['id']),
+    readAll('settings', '*', ['key']),
+    readAll('printers', '*', ['id']),
+    readAll('person_printers', '*', ['person_id', 'printer_id']),
+    readAll('assignments', '*', ['id']),
+    readAll('tasks', '*', ['id']),
+    readAll('task_work', '*', ['id']),
+    readAll('deliveries', '*', ['id']),
+    readAll('course_steps', '*', ['id']),
+    readAll('quiz_questions', 'id, sort, question, choices, active', ['id']),
+    readAll('course_progress', '*', ['person_id']),
+    readAll('print_files', '*', ['id']),
+    readAll('hours', '*', ['id']),
+    readAll('sales', '*', ['id']),
   ])
-  const tables = { roles, role_permissions, people, categories, product_types, items, holders, movements, colors, filaments, recipe_parts, part_sizes, batches, weighings }
+  const tables = { roles, role_permissions, people, categories, product_types, items, holders, movements, colors, filaments, recipe_parts, part_sizes, batches, weighings, settings, printers, person_printers, assignments, tasks, task_work, deliveries, course_steps, quiz_questions, course_progress, print_files, hours, sales }
   download(JSON.stringify({ made_at: new Date().toISOString(), tables }, null, 1), 'application/json', 'backup.json')
 }

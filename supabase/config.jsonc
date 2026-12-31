@@ -12,7 +12,7 @@
   },
   "realtime": { "enabled": false },
   "studio": { "enabled": false },
-  "storage": { "enabled": true, "file_size_limit": "2MiB" },
+  "storage": { "enabled": true, "file_size_limit": "50MiB" },
   "analytics": { "enabled": false },
   "local_smtp": { "enabled": false },
   "auth": {
@@ -28,5 +28,5 @@
     "email": { "enabled": true, "enable_confirmations": false }
   },
   "edge_runtime": { "enabled": true, "deno_version": 2 },
-  "functions": { "reset-password": { "verify_jwt": true } }
+  "functions": { "reset-password": { "verify_jwt": true }, "send-emails": { "verify_jwt": true } }
 }

@@ -58,6 +58,34 @@ Volunteers can't log flowers, buds or finished ones as "New stock", because that
 Photos are in a private Supabase Storage bucket called `proof`. Each person can only add to their own folder, nobody
 can replace or delete a photo from the app, and only that person and admins can open it.
 
+## Assignments
+
+`assignments` says what to make and who it's for. `tasks` is each person's part. `task_work` is what they finished:
+usually it points at the batch they assembled, so undoing that batch undoes the progress too. `deliveries` says who
+finished things went to. `settings` holds the numbers used for due dates. `printers` and `person_printers` say who has
+which printer.
+
+Emails wait in `outbox`, which nobody can read from the app. The `send-emails` function on Supabase sends them.
+
+| Action | Volunteer | Admin |
+|---|---|---|
+| See assignments and log progress | Only their own | All |
+| Make, change, cancel or deliver one | No | Yes |
+| Change settings and printers | No | Yes |
+
+## Guides, hours and sales
+
+| Table | What it holds | Who can read it |
+|---|---|---|
+| `course_steps`, `quiz_questions` | The clicker course | Everyone on the team, except the quiz answers |
+| `course_progress` | Who passed the quiz, and whether their first clicker was approved | Themselves and admins |
+| `print_files` | Files for each printer, stored in the private `prints` bucket | Everyone on the team |
+| `hours` | Volunteer time, waiting or approved | Themselves and admins |
+| `sales` | Money in cents, cash or HCB, and the event | Admins only |
+
+`sell()` saves the money and takes the stock out together. A sale, a delivery and the log share one ID, so undoing one
+undoes all of it. `impact()` gives everyone the totals without showing them whose they are.
+
 ## Who can do what
 
 The database checks every request itself. Hiding a button in the app is only a convenience.

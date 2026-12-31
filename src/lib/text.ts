@@ -21,6 +21,11 @@ export function friendlyError(error: { message?: string; code?: string; details?
     case 'ALREADY_SAVED': return 'Your first try did save. Check what was logged, then start again for anything else.'
     case 'SPOOL_NEEDED': return 'Choose which filament you used.'
     case 'SPOOL_SHORT': return `Those spools are ${error.details} g short. Add another one, or weigh yours first.`
+    case 'TOO_MANY': return 'That’s more than this assignment needs. Someone may have just logged some.'
+    case 'TASK_CLOSED': return 'That assignment has changed. Refresh the page to see it.'
+    case 'BAD_TASKS': return 'Something about this assignment changed. Refresh the page and try again.'
+    case 'COURSE_FIRST': return 'Finish the clicker course on the Guides page first. An admin has to approve your first clicker.'
+    case 'QUIZ_FIRST': return 'Take the quiz first.'
     case 'PHOTO_NEEDED': return 'Add a photo first.'
     case 'STILL_IN_STOCK': return 'Someone still has this. Its count has to be zero first.'
   }
@@ -50,6 +55,11 @@ export const amount = (n: number, unit: string) => n.toLocaleString('en-US') + (
 
 /** A short weight for totals: 640 g, 2.4 kg. */
 export const weight = (grams: number) => (grams < 1000 ? `${grams} g` : `${(grams / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} kg`)
+
+/** 90 is "1.5 h", 20 is "20 min". */
+export const duration = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${(minutes / 60).toLocaleString('en-US', { maximumFractionDigits: 1 })} h`)
+
+export const dollars = (cents: number) => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 
 /** Makes a spreadsheet file. Excel reads the first character to tell that it's UTF-8. */
 export const toCsv = (rows: (string | number)[][]) =>

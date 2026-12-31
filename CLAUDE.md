@@ -70,35 +70,28 @@ Winter and Fall themed flowers and buds are spinner parts, except the tan clicke
 
 A holder is a person or a place such as Storage. Stock always belongs to a holder. Today all stock is with people, so there are no places yet, and giving and returning are both a hand-over between two people. Filament spools move whole.
 
-## Orders
+## Assignments
 
-- An order has a customer or partner, a kind (sale or donation), a due date, notes, and one or more lines.
-- Each line has a finished product, its colors, and a quantity.
-- Status: new, in progress, ready, delivered, or cancelled.
-- Finished stock can be reserved for an order. Reserved stock can't be promised to another order.
-- Delivering an order logs the outgoing movements automatically.
-- Each order shows what is still missing: finished clickers, then flowers, buds and switches, then filament.
+These replaced the old plan for orders, tasks and an AI planner. The AI planner is a later idea.
 
-## Tasks and the AI planner
+- An assignment says what to make (type, flower, bud, switch), how many, who it's for, and an optional day it's needed by. It has one task per person.
+- Ordinary tested code (`src/lib/assign.ts`) suggests who does it: one person if someone has everything or can print it, otherwise as few people as possible. It counts parts already claimed by other tasks. Admins can change every line before saving.
+- A due date is print time plus assembly time, divided by hours a day, plus extra days. The numbers are in `settings` and on profiles. The starting values are guesses the owner should check.
+- Logging progress assembles from the person's parts, or counts finished ones they already had. Progress is always added up, never stored.
+- People can decline. The rest goes back to admins to give out.
+- Delivering takes finished ones out of stock and records who they went to (`deliveries`).
+- Emails wait in `outbox`. The `send-emails` function sends them through a Google script in the team's Gmail (docs/EMAIL.md). They go to people when they get, lose or have a change to a task, and to the team and the creator when one is finished or declined. If email isn't set up, everything else works.
 
-A task has a type (print, assemble, hand over, deliver, buy), an item, a quantity, an assignee, a due date, an optional order, and a status (suggested, assigned, done, or declined).
+## Guides, impact and sales
 
-The planner works in two steps:
-
-1. **Code calculates the facts.** Ordinary tested code works out what each open order still needs, what each person holds, reserved stock, and current workloads. The AI never does this arithmetic.
-2. **The AI proposes assignments.** It receives those facts and returns structured tasks, each with a one-sentence reason, such as "Maya already has 30 flowers and 30 buds."
-
-Planner rules:
-
-- Prefer giving work to someone who already holds the parts. Then consider due dates, each person's skills and equipment, and a fair split of work.
-- Suggestions do nothing until an admin approves, edits or rejects them.
-- Check every suggestion in code before showing it: the person and items exist, and the quantities are possible. Drop any that fail.
-- The AI can't change inventory, orders or roles.
-- Finishing a task opens the matching move or batch form, already filled in, so inventory stays correct.
-- Call the AI only from a Supabase Edge Function. Its key must never reach the browser.
-- Send it first names or IDs only, never emails or customer contact details. Treat order notes as data, not instructions.
-- Run it when an admin presses "Suggest tasks", not on every change, to control cost.
-- Admins can always create and assign tasks by hand, so the app works without the AI.
+- **Tabs:** admins get Inventory (with History, Checks, and Colors and settings inside), My stuff, Assignments, Guides, Impact (with Sales inside) and People. Volunteers get Home, Guides, Impact and People.
+- **Course:** admins write the steps, video links and quiz on the Guides page. After passing, a volunteer sends a photo of a first clicker, and an admin approves it. An admin can turn on "Require the course", which blocks volunteers from logging assembled clickers (not spinners) until then. It starts off, so nobody is locked out before the steps exist.
+- The app never reads quiz answers for volunteers. The database marks the quiz.
+- **Print files:** private, up to 50 MB each and 1 GB in all on the free plan. Each is for one printer, and volunteers see theirs first.
+- **Hours:** hands-on time only. Assembling and print setup add it by themselves, from `settings`, and people add the rest. It counts once an admin approves it. Undoing the work removes it.
+- **Impact:** everyone sees totals. The number donated before the app is in `settings`, because only the owner knows it.
+- **Sales:** each one takes stock out and records cents and cash or HCB together. Only `sales.manage` can read them. Volunteers may see that stock was sold in the log, but never the money.
+- Course text, prices and the 10-minute print setup are the owner's to set. UNCONFIRMED until they do.
 
 ## Rules that must always hold
 
@@ -125,12 +118,17 @@ Planner rules:
 | Update the amount left on filament they hold, up to a full spool | Yes | Yes |
 | Undo a log entry | Any | Only their own |
 | Download a backup | Yes | No |
-| Add and edit orders | Yes | No |
-| Run the planner, approve and assign tasks | Yes | No |
-| See own tasks, mark them done or decline them | Yes | Yes |
+| Make, change, cancel and deliver assignments | Yes | No |
+| See their own assignments, log progress or decline | Yes | Yes |
+| Change settings and printers | Yes | No |
+| Write guides, add print files, approve first clickers | Yes | No |
+| Read guides, take the quiz, download print files | Yes | Yes |
+| Add their own hours, see team totals | Yes | Yes |
+| Approve hours, see everyone's | Yes | No |
+| Sell, and see money | Yes | No |
 | Approve people, change roles, reset passwords | Yes | No |
 
-- Anyone can make an account on the site with an email and password, but it sees nothing until an admin approves it and picks a role. The app sends no emails: admins give out temporary passwords when someone forgets theirs.
+- Anyone can make an account on the site with an email and password, but it sees nothing until an admin approves it and picks a role. Password emails aren't sent: admins give out temporary passwords when someone forgets theirs.
 - Enforce roles with Supabase row-level security, not only by hiding buttons.
 - Store only a name, email, role, skills and equipment for each person, plus whether they are active. Emails stay in Supabase's login system.
 - Deactivate people, never delete them. The last admin can't be demoted or deactivated.
@@ -143,7 +141,7 @@ Planner rules:
 - Matches the info packet: petal pink `#ffc2c2`, cream `#f8f3e3`, gold `#f4a00e`, ink `#121010`. Buttons are plum `#6d5088`.
 - Cinzel for headings, Forum for everything else. Both are stored in `public/fonts`.
 - Working pages are white, with pink in the header. Section headings have a line beside them.
-- Volunteers start on Home: big buttons for "I printed something", "I assembled something", "I got something", "I gave something" and "Something went wrong", then what they have and what they logged lately. Stage 6 adds their tasks there. Inventory and History pages are only for people with `stock.manage`. They're hidden from volunteers, not secret: the database still lets them see stock and the log. Admins get the same page as "My stuff".
+- Volunteers start on Home: big buttons for "I printed something", "I assembled something", "I got something", "I gave something" and "Something went wrong", then what they have and what they logged lately. Their assignments come first. Inventory and History pages are only for people with `stock.manage`. They're hidden from volunteers, not secret: the database still lets them see stock and the log. Admins get the same page as "My stuff".
 - "I got something" asks where it came from. If someone else logged that person getting the same item in the last two weeks, the app asks whether it's the same one before saving (`src/already.tsx`). Giving asks too.
 - Pop-ups close with the X, the Escape key or a tap outside. They have no Close or Cancel button.
 - Dark mode follows the device unless someone picks Light or Dark on their account page. Use the color variables in `styles.css`, never fixed colors, and check new screens in both.
@@ -162,21 +160,11 @@ Finish and approve one stage before starting the next.
 3. **People:** what each person has, give and return items
 4. **Quick fixes:** admin-managed colors, names and filament choices, one "I got something" button, total filament on Inventory, 8-character passwords
 5. **Making:** recipes, "I assembled something", filament taken off spools, weighing gaps, waste and broken parts with a photo, "how many can we make". Loading the checked counts is still to do.
-6. **Assignments (PROPOSED):** who it's for, automatic picking and splitting, deadlines, tracking, emails. Replaces the old Orders and Tasks stages.
-7. **Guides (PROPOSED):** assembly course with sign-off, print files by printer
-8. **Impact (PROPOSED):** totals, donations and volunteer hours, with a smaller version for volunteers
-9. **Sales (PROPOSED):** event selling screen, cash or HCB, charts, admin only
+6. **Assignments:** who it's for, automatic picking and splitting, deadlines, tracking, emails
+7. **Guides:** clicker course with a quiz and an approved photo, print files by printer. The steps, quiz and files still need to be written by the owner.
+8. **Impact:** totals, donations and volunteer hours
+9. **Sales:** event selling screen, cash or HCB, charts, admin only
 10. **Later ideas:** Square, slicing files automatically, AI planner, QR codes, printer integration, public donation counter
-
-### Proposed details for stages 6 to 9
-
-These wait for the owner's approval. Where they differ from the sections above, the sections above hold until the stage is approved.
-
-- **Tabs:** admins get Home, Inventory (with History inside), Assignments, Impact (with Sales and Hours inside), Guides (with Print files inside) and People. Volunteers get Home, Guides, Impact and People.
-- **Course:** steps, videos by link, a short quiz, and a photo of a first clicker that an admin approves. Needed to log assembled clickers only.
-- **Hours:** hands-on time from what someone printed or assembled, not the time a printer runs alone. An admin approves them.
-- **Print files:** profiles pick printers from a list, so each person sees files for theirs. Files are sliced by hand for each printer model.
-- **Sales:** each one takes the stock out and records the amount and cash or HCB. Only admins see money.
 
 The first version for real use is stages 1 to 3.
 
@@ -185,7 +173,7 @@ The first version for real use is stages 1 to 3.
 - Plan each stage and wait for approval before writing code.
 - Explain database choices plainly. The owner wants to understand them.
 - Put database changes in migration files.
-- Test count calculations, the below-zero rule, batches, order shortages, planner checks, and each role's permissions.
+- Test count calculations, the below-zero rule, batches, who gets assignments, and each role's permissions.
 - Check every screen at 375 px wide.
 - Keep it simple. Follow the Scaling section, and don't add complexity beyond it.
 - Ask before making a visual change that departs from `sample.html`. It has no orders or tasks screens, so confirm their look before building them.

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { readColors, readFilaments, readSizes } from '../lib/inventory.ts'
 import type { PartSize } from '../lib/make.ts'
-import { supabase, type Color, type Filament } from '../lib/supabase.ts'
+import { supabase, type Color, type Filament, type Printer, type Setting } from '../lib/supabase.ts'
 import { counted, friendlyError } from '../lib/text.ts'
 import { Dialog, useToast } from '../parts.tsx'
+import { readPlanning } from '../lib/tasks.ts'
 import { FormError, useSubmit } from './SignedOut.tsx'
 
 type Kind = Color['kind'] | 'filament'
@@ -14,15 +15,17 @@ const partName = (s: PartSize) => `${s.type_key[0]!.toUpperCase()}${s.type_key.s
 
 /** Which colors and filaments the forms offer. Only for people who manage stock. */
 export function Options() {
-  const [lists, setLists] = useState<{ colors: Color[]; filaments: Filament[]; sizes: PartSize[] }>()
+  const [lists, setLists] = useState<{ colors: Color[]; filaments: Filament[]; sizes: PartSize[]; settings: Setting[]; printers: Printer[] }>()
+  const [setting, setSetting] = useState<Setting>()
+  const [printer, setPrinter] = useState<Partial<Printer>>()
   const [size, setSize] = useState<PartSize>()
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<{ kind: Kind; option?: Option }>()
   const [toast, say] = useToast()
   const load = useCallback(async () => {
     try {
-      const [colors, filaments, sizes] = await Promise.all([readColors(), readFilaments(), readSizes()])
-      setLists({ colors, filaments, sizes })
+      const [colors, filaments, sizes, { settings, printers }] = await Promise.all([readColors(), readFilaments(), readSizes(), readPlanning()])
+      setLists({ colors, filaments, sizes, settings, printers })
       setFailed(false)
     } catch {
       setFailed(true)
@@ -53,8 +56,8 @@ export function Options() {
   return (
     <>
       <a className="link" href="#/inventory">← Inventory</a>
-      <h1>Colors and filament</h1>
-      <p>These are the choices everyone sees when they add something. Tap one to rename or remove it.</p>
+      <h1>Colors, filament and settings</h1>
+      <p>These are the choices everyone sees when they add something. Tap one to change or remove it.</p>
       {failed && <p className="err" role="alert">Can’t load the choices. <button className="link" onClick={() => void load()}>Try again</button></p>}
       {!lists && !failed && <p className="soft" role="status">Loading…</p>}
       {lists && (
@@ -74,6 +77,29 @@ export function Options() {
               ))}
             </div>
           </section>
+          <section>
+            <h2>Printers</h2>
+            <p className="soft">The models your team has. Pick who has which on the People page.</p>
+            <div className="list">
+              {lists.printers.filter((p) => p.active).map((p) => (
+                <button key={p.id} className="row" aria-label={`Edit ${p.name}`} onClick={() => setPrinter(p)}>
+                  <span className="grow"><span className="name">{p.name}</span></span><span className="link" aria-hidden="true">Edit</span>
+                </button>
+              ))}
+            </div>
+            <button className="btn alt" onClick={() => setPrinter({})}>Add a printer</button>
+          </section>
+          <section>
+            <h2>Numbers</h2>
+            <p className="soft">Used for due dates, volunteer hours, impact and prices.</p>
+            <div className="list">
+              {lists.settings.filter((s) => s.key !== 'course_required').map((s) => (
+                <button key={s.key} className="row" aria-label={`Edit ${s.name}`} onClick={() => setSetting(s)}>
+                  <span className="grow">{s.name}</span><span className="num">{Number(s.value)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
         </>
       )}
       {open && lists && (
@@ -81,6 +107,8 @@ export function Options() {
           onDone={(message) => { setOpen(undefined); say(message); void load() }} />
       )}
       {size && <SizeForm size={size} onClose={() => setSize(undefined)} onDone={(message) => { setSize(undefined); say(message); void load() }} />}
+      {setting && <SettingForm setting={setting} onClose={() => setSetting(undefined)} onDone={(message) => { setSetting(undefined); say(message); void load() }} />}
+      {printer && lists && <PrinterForm printer={printer} all={lists.printers} onClose={() => setPrinter(undefined)} onDone={(message) => { setPrinter(undefined); say(message); void load() }} />}
       {toast}
     </>
   )
@@ -162,6 +190,58 @@ function SizeForm({ size, onClose, onDone }: { size: PartSize; onClose: () => vo
         <FormError>{error}</FormError>
         <div className="end"><button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>
       </form>
+    </Dialog>
+  )
+}
+
+type SmallProps = { onClose: () => void; onDone: (message: string) => void }
+
+function SettingForm({ setting, onClose, onDone }: SmallProps & { setting: Setting }) {
+  const { busy, error, onSubmit } = useSubmit(async (form) => {
+    const { data, error } = await supabase.from('settings').update({ value: Number(form.get('value')) }).eq('key', setting.key).select('key')
+    if (error) return friendlyError(error)
+    return data.length === 1 ? onDone('Saved.') : 'That wasn’t saved. You may no longer be an admin.'
+  })
+  return (
+    <Dialog title="Change a number" onClose={onClose}>
+      <form onSubmit={onSubmit}>
+        <label>{setting.name}<input name="value" type="number" inputMode="decimal" min="0" max="900000" step={setting.key === 'before_donated' ? 1 : 0.01} defaultValue={Number(setting.value)} required /></label>
+        <FormError>{error}</FormError>
+        <div className="end"><button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>
+      </form>
+    </Dialog>
+  )
+}
+
+function PrinterForm({ printer, all, onClose, onDone }: SmallProps & { printer: Partial<Printer>; all: Printer[] }) {
+  const save = async (change: Partial<Printer>, message: string) => {
+    // Adding back one that was removed keeps who had it.
+    const old = printer.id ? undefined : all.find((p) => !p.active && p.name.toLowerCase() === change.name?.toLowerCase())
+    const id = printer.id ?? old?.id
+    const { data, error } = id
+      ? await supabase.from('printers').update({ active: true, ...change }).eq('id', id).select('id')
+      : await supabase.from('printers').insert({ name: change.name }).select('id')
+    if (error) return friendlyError(error)
+    return data.length === 1 ? onDone(message) : 'That wasn’t saved. You may no longer be an admin.'
+  }
+  const { busy, error, onSubmit } = useSubmit(async (form) => {
+    const name = String(form.get('name')).trim().replace(/\s+/g, ' ')
+    return name ? save({ name }, `${name} was saved.`) : 'Enter a name.'
+  })
+  const remove = useSubmit(() => save({ active: false }, `${printer.name} was removed.`))
+  return (
+    <Dialog title={printer.id ? 'Edit printer' : 'Add a printer'} onClose={onClose}>
+      <form onSubmit={onSubmit}>
+        <label>Brand and model<input name="name" defaultValue={printer.name} maxLength={60} autoComplete="off" required /></label>
+        <FormError>{error}</FormError>
+        <div className="end"><button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>
+      </form>
+      {printer.id && (
+        <form className="access" onSubmit={remove.onSubmit}>
+          <button className="btn danger" disabled={remove.busy}>Remove from the list</button>
+          <FormError>{remove.error}</FormError>
+        </form>
+      )}
     </Dialog>
   )
 }

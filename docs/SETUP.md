@@ -53,6 +53,8 @@ In Supabase, go to **Authentication → Sign In / Providers**.
 
 4. Go to **Actions → Test and deploy → Run workflow**. Wait for three green ticks.
 
+Emails about assignments are optional. To turn them on, follow [EMAIL.md](EMAIL.md).
+
 ## 4. The first admin
 
 Only the first person is approved this way. After that, admins approve people in the app.

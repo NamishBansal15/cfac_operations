@@ -19,7 +19,7 @@ function Photo({ path, onClose }: { path: string; onClose: () => void }) {
     <Dialog title="Photo" onClose={onClose}>
       {link === undefined && <p className="soft" role="status">Loading…</p>}
       {link === null && <p className="err" role="alert">Can’t load this photo. Close it and try again.</p>}
-      {link && <img className="photo" src={link} alt="What went wrong" onError={() => setLink(null)} />}
+      {link && <img className="photo" src={link} alt="Full size" onError={() => setLink(null)} />}
     </Dialog>
   )
 }

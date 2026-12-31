@@ -17,6 +17,8 @@ export type Person = {
   skills: string[]
   equipment: string[]
   active: boolean
+  /** Hours a day they can print. Empty means the usual number in settings. */
+  print_hours: number | null
 }
 export type Role = { key: string; name: string }
 export type Account = { person_id: string; email: string }
@@ -74,9 +76,42 @@ export type Movement = {
   from_name: string
   to_name: string
   /** Set when several rows were saved, and are undone, together. Others' batches are hidden from volunteers. */
-  batch: 'printed' | 'assembled' | 'problem' | null
+  batch: 'printed' | 'assembled' | 'problem' | 'delivered' | 'sold' | null
   photo: string | null
 }
+export type Setting = { key: string; value: number; name: string }
+export type Printer = { id: string; name: string; active: boolean }
+/** One person's part of an assignment, along with the assignment itself. */
+export type Task = {
+  id: string
+  assignment_id: string
+  person_id: string
+  person_name: string
+  quantity: number
+  done: number
+  due_on: string
+  print_minutes: number
+  hand_minutes: number
+  status: 'assigned' | 'declined' | 'cancelled'
+  reason: string
+  type_key: string
+  flower_id: string
+  bud_id: string
+  switch_id: string | null
+  flower: string
+  theme: string
+  bud: string
+  switch: string | null
+  for_whom: string
+  note: string
+  /** How many the whole assignment needs. */
+  whole: number
+  needed_by: string | null
+  cancelled_at: string | null
+  asked_at: string
+  delivered: boolean
+}
+export type TaskWork = { id: string; task_id: string; quantity: number }
 export type WeighIn = {
   id: number
   logged_at: string

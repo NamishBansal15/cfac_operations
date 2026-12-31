@@ -8,6 +8,7 @@ import { heldBy, summary, useInventory } from '../lib/inventory.ts'
 import { useMe } from '../lib/me.ts'
 import { supabase, type Movement } from '../lib/supabase.ts'
 import { stockError } from '../lib/text.ts'
+import { MyTasks } from '../MyTasks.tsx'
 import { useToast } from '../parts.tsx'
 import { Printed } from '../Printed.tsx'
 import { Problem } from '../Problem.tsx'
@@ -55,6 +56,7 @@ export function Home() {
           <p>{rows.length ? `You have ${summary(rows, data.categories)}` : 'You don’t have anything right now'}</p>
         </div>
       </div>
+      <MyTasks round={round} data={data} onChanged={(message) => { say(message); refresh() }} />
       <div className="tiles">
         <button className="tile" onClick={() => setOpen('printed')}><b>I printed something</b>Flowers and buds you made</button>
         <button className="tile" onClick={() => setOpen('assembled')}><b>I assembled something</b>Finished clickers and spinners</button>
