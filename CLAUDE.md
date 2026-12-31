@@ -154,11 +154,28 @@ Finish and approve one stage before starting the next.
 1. **Setup:** project, database, accounts with admin approval, roles, first deploy
 2. **Inventory:** items, movement log, counts, low-stock notices, history
 3. **People:** what each person has, give and return items
-4. **Production:** recipes, print batches, assembly batches, "how many can we make"
-5. **Orders:** add orders, see what is missing, reserve stock, deliver, impact totals by partner and event
-6. **Tasks:** assign by hand, "my tasks" page
-7. **AI planner:** suggested tasks with admin approval
-8. **Later ideas:** QR codes on bins and spools, printer integration, public donation counter
+4. **Quick fixes (PROPOSED):** admin-managed colors, names and filament choices, one "I got something" button, total filament on Inventory, 8-character passwords
+5. **Making (PROPOSED):** recipes, "I assembled clickers", expected filament per spool, waste and stuck switches with a photo, then load the checked counts
+6. **Assignments (PROPOSED):** who it's for, automatic picking and splitting, deadlines, tracking, emails. Replaces the old Orders and Tasks stages.
+7. **Guides (PROPOSED):** assembly course with sign-off, print files by printer
+8. **Impact (PROPOSED):** totals, donations and volunteer hours, with a smaller version for volunteers
+9. **Sales (PROPOSED):** event selling screen, cash or HCB, charts, admin only
+10. **Later ideas:** Square, slicing files automatically, AI planner, QR codes, printer integration, public donation counter
+
+### Proposed details for stages 4 to 9
+
+These wait for the owner's approval. Where they differ from the sections above, the sections above hold until the stage is approved.
+
+- **Tabs:** admins get Home, Inventory (with History inside), Assignments, Impact (with Sales and Hours inside), Guides (with Print files inside) and People. Volunteers get Home, Guides, Impact and People.
+- **Filament choices:** a table of the brand, material and color combinations in use, edited by admins. Each choice narrows the next. PETG goes. Protopasta is PLA only, in glitter blue, white, red and green.
+- **Got something:** one button that asks where it came from. If a teammate already logged giving the same item lately, ask whether it's the same one before saving.
+- **Assembling:** takes the parts and adds the finished clickers in one save. If parts are missing, say which, and link to logging them first. There is no way to add finished clickers without using parts.
+- **Filament:** each print names its spool and takes off its grams. Weighing a spool compares it with the expected amount, and admins see the gap.
+- **Photos:** private, shrunk before upload, and required for waste and stuck switches.
+- **Course:** steps, videos by link, a short quiz, and a photo of a first clicker that an admin approves. Needed to log assembled clickers only.
+- **Hours:** hands-on time from what someone printed or assembled, not the time a printer runs alone. An admin approves them.
+- **Print files:** profiles pick printers from a list, so each person sees files for theirs. Files are sliced by hand for each printer model.
+- **Sales:** each one takes the stock out and records the amount and cash or HCB. Only admins see money.
 
 The first version for real use is stages 1 to 3.
 
